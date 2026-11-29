@@ -1,5 +1,6 @@
 #include "game/anim.h"
 
+#include <algorithm>
 #include <stdio.h>
 #include <string.h>
 
@@ -3228,7 +3229,7 @@ unsigned int compute_tpf(Object* object, int fid)
         }
     }
 
-    return 1000 / fps;
+    return std::max(1000 / fps, 1);
 }
 
 } // namespace fallout
