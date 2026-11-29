@@ -2791,9 +2791,8 @@ void object_animate()
                 y = 0;
             }
 
-            Rect v29;
-            obj_change_fid(object, sad_entry->fid, &v29);
-            rect_min_bound(&dirtyRect, &v29, &dirtyRect);
+            obj_change_fid(object, sad_entry->fid, &tempRect);
+            rect_min_bound(&dirtyRect, &tempRect, &dirtyRect);
 
             art = art_ptr_lock(object->fid, &cacheHandle);
             if (art != NULL) {
@@ -2804,20 +2803,20 @@ void object_animate()
                     frame = 0;
                 }
 
-                obj_set_frame(object, frame, &v29);
-                rect_min_bound(&dirtyRect, &v29, &dirtyRect);
+                obj_set_frame(object, frame, &tempRect);
+                rect_min_bound(&dirtyRect, &tempRect, &dirtyRect);
 
                 int frameX, frameY;
                 art_frame_hot(art, object->frame, object->rotation, &frameX, &frameY);
 
-                Rect v19;
-                obj_offset(object, x + frameX, y + frameY, &v19);
-                rect_min_bound(&dirtyRect, &v19, &dirtyRect);
+                Rect tempRect;
+                obj_offset(object, x + frameX, y + frameY, &tempRect);
+                rect_min_bound(&dirtyRect, &tempRect, &dirtyRect);
 
                 art_ptr_unlock(cacheHandle);
             } else {
-                obj_set_frame(object, 0, &v29);
-                rect_min_bound(&dirtyRect, &v29, &dirtyRect);
+                obj_set_frame(object, 0, &tempRect);
+                rect_min_bound(&dirtyRect, &tempRect, &dirtyRect);
             }
 
             tile_refresh_rect(&dirtyRect, map_elevation);
@@ -2842,21 +2841,21 @@ static void object_anim_compact()
     int index = 0;
     for (; index < curr_sad; index++) {
         if (sad[index].step == -1000) {
-            int v2 = index + 1;
-            for (; v2 < curr_sad; v2++) {
-                if (sad[v2].step != -1000) {
+            int nextIndex = index + 1;
+            for (; nextIndex < curr_sad; nextIndex++) {
+                if (sad[nextIndex].step != -1000) {
                     break;
                 }
             }
 
-            if (v2 == curr_sad) {
+            if (nextIndex == curr_sad) {
                 break;
             }
 
-            if (index != v2) {
-                memcpy(&(sad[index]), &(sad[v2]), sizeof(AnimationSad));
-                sad[v2].step = -1000;
-                sad[v2].flags = 0;
+            if (index != nextIndex) {
+                memcpy(&(sad[index]), &(sad[nextIndex]), sizeof(AnimationSad));
+                sad[nextIndex].step = -1000;
+                sad[nextIndex].flags = 0;
             }
         }
     }
@@ -2991,28 +2990,28 @@ void dude_fidget()
         object = obj_find_next_at();
     }
 
-    int v13;
+    int delay_in_secs;
     if (count != 0) {
         int r = roll_random(0, count - 1);
         Object* object = fidget_ptr[r];
 
         register_begin(ANIMATION_REQUEST_UNRESERVED | ANIMATION_REQUEST_INSIGNIFICANT);
 
-        bool v8 = false;
+        bool should_play_sound = false;
         if (object == obj_dude) {
-            v8 = true;
+            should_play_sound = true;
         } else {
-            char v15[16];
-            v15[0] = '\0';
-            art_get_base_name(1, object->fid & 0xFFF, v15);
-            if (v15[0] == 'm' || v15[0] == 'M') {
+            char filename[16];
+            filename[0] = '\0';
+            art_get_base_name(1, object->fid & 0xFFF, filename);
+            if (filename[0] == 'm' || filename[0] == 'M') {
                 if (obj_dist(object, obj_dude) < stat_level(obj_dude, STAT_PERCEPTION) * 2) {
-                    v8 = true;
+                    should_play_sound = true;
                 }
             }
         }
 
-        if (v8) {
+        if (should_play_sound) {
             const char* sfx = gsnd_build_character_sfx_name(object, ANIM_STAND, CHARACTER_SOUND_EFFECT_UNUSED);
             register_object_play_sfx(object, sfx, 0);
         }
@@ -3020,18 +3019,18 @@ void dude_fidget()
         register_object_animate(object, ANIM_STAND, 0);
         register_end();
 
-        v13 = 20 / count;
+        delay_in_secs = 20 / count;
     } else {
-        v13 = 7;
+        delay_in_secs = 7;
     }
 
-    if (v13 < 1) {
-        v13 = 1;
-    } else if (v13 > 7) {
-        v13 = 7;
+    if (delay_in_secs < 1) {
+        delay_in_secs = 1;
+    } else if (delay_in_secs > 7) {
+        delay_in_secs = 7;
     }
 
-    next_time = roll_random(0, 3000) + 1000 * v13;
+    next_time = roll_random(0, 3000) + 1000 * delay_in_secs;
 }
 
 // 0x417CB0
