@@ -1,10 +1,11 @@
 #include "game/anim.h"
 
+#include <stdio.h>
+#include <string.h>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
-#include <stdio.h>
-#include <string.h>
 
 #include "game/anim_defs.h"
 #include "game/art.h"
@@ -177,7 +178,7 @@ static int anim_set_end(int animationSequenceIndex);
 static bool anim_can_use_door(Object* critter, Object* door);
 static int anim_move_to_object(Object* from, Object* to, int a3, int anim, int animationSequenceIndex);
 static int make_stair_path(Object* object, int from, int fromElevation, int to, int toElevation, StraightPathNode* a6, Object** obstaclePtr);
-static int anim_move_to_tile(Object* obj, int tile_num, int elev, int a4, int anim, int animationSequenceIndex);
+static int anim_move_to_tile(Object* obj, int tile_num, int elev, int actionPoints, int anim, int animationSequenceIndex);
 static int anim_move(Object* obj, int tile, int elev, int a3, int anim, int a5, int animationSequenceIndex);
 static int anim_move_straight_to_tile(Object* obj, int tile, int elevation, int anim, int animationSequenceIndex, int flags);
 static void object_move(int index);
@@ -2782,7 +2783,8 @@ void object_animate()
             }
 
             if ((sad_entry->flags & ANIM_SAD_FOREVER) != 0 || object->frame != 0) {
-                int x, y;
+                int x = 0;
+                int y = 0;
 
                 CacheEntry* cacheHandle;
                 Art* art = art_ptr_lock(object->fid, &cacheHandle);
