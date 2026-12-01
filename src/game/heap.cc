@@ -73,13 +73,11 @@ typedef struct HeapMoveableExtent {
 static bool heap_create_lists();
 static void heap_destroy_lists();
 static bool heap_init_handles(Heap* heap);
-static bool heap_exit_handles(Heap* heap);
 static bool heap_acquire_handle(Heap* heap, int* handleIndexPtr);
 static bool heap_release_handle(Heap* heap, int handleIndex);
 static bool heap_clear_handles(Heap* heap, HeapHandle* handles, unsigned int count);
 static bool heap_find_free_block(Heap* heap, int size, void** blockPtr, int disallowSystemAllocation);
 static bool heap_build_free_list(Heap* heap);
-static bool heap_sort_free_list(Heap* heap);
 static int heap_qsort_compare_free(const void* leftPtr, const void* rightPtr);
 static bool heap_build_moveable_list(Heap* heap, int* moveableExtentsLengthPtr, int* maxBlocksLengthPtr);
 static int heap_qsort_compare_moveable(const void* leftPtr, const void* rightPtr);
@@ -194,8 +192,11 @@ bool heap_exit(Heap* heap)
         }
     }
 
-    // NOTE: Uninline.
-    heap_exit_handles(heap);
+    if (heap->handles != NULL) {
+        mem_free(heap->handles);
+        heap->handles = NULL;
+        heap->handlesLength = 0;
+    }
 
     if (heap->data != NULL) {
         mem_free(heap->data);
@@ -750,20 +751,6 @@ static bool heap_init_handles(Heap* heap)
     return false;
 }
 
-// 0x44AA5C
-static bool heap_exit_handles(Heap* heap)
-{
-    if (heap->handles == NULL) {
-        return false;
-    }
-
-    mem_free(heap->handles);
-    heap->handles = NULL;
-    heap->handlesLength = 0;
-
-    return true;
-}
-
 // 0x44AA8C
 static bool heap_acquire_handle(Heap* heap, int* handleIndexPtr)
 {
@@ -834,8 +821,9 @@ static bool heap_find_free_block(Heap* heap, int size, void** blockPtr, int disa
         goto system;
     }
 
-    // NOTE: Uninline.
-    heap_sort_free_list(heap);
+    if (heap->freeBlocks > 1) {
+        qsort(heap_free_list, heap->freeBlocks, sizeof(*heap_free_list), heap_qsort_compare_free);
+    }
 
     // Take last free block (the biggest one).
     biggestFreeBlock = heap_free_list[heap->freeBlocks - 1];
@@ -1144,16 +1132,6 @@ static bool heap_build_free_list(Heap* heap)
         ptr += blockHeader->size + HEAP_BLOCK_OVERHEAD_SIZE;
 
         blocksLength--;
-    }
-
-    return true;
-}
-
-// 0x44B278
-static bool heap_sort_free_list(Heap* heap)
-{
-    if (heap->freeBlocks > 1) {
-        qsort(heap_free_list, heap->freeBlocks, sizeof(*heap_free_list), heap_qsort_compare_free);
     }
 
     return true;
