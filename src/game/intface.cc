@@ -109,6 +109,7 @@ static int intface_create_end_combat_button();
 static int intface_destroy_end_combat_button();
 static void intface_draw_ammo_lights(int x, int ratio);
 static int intface_item_reload();
+static void intface_rotate_numbers_anim_step(unsigned char* src, unsigned char* dest, int delay, Rect* numbersRect, bool refreshMouse);
 static void intface_rotate_numbers(int x, int y, int previousValue, int value, int offset, int delay);
 static int intface_fatal_error(int rc);
 static int construct_box_bar_win();
@@ -1150,47 +1151,47 @@ void intface_update_hit_points(bool animate)
         color = INTERFACE_NUMBERS_COLOR_WHITE;
     }
 
-    int v1[4];
-    int v2[3];
+    int transit_points[4];
+    int transit_colors[3];
     int count = 1;
 
-    v1[0] = last_points;
-    v2[0] = last_points_color;
+    transit_points[0] = last_points;
+    transit_colors[0] = last_points_color;
 
     if (last_points_color != color) {
         if (hp >= last_points) {
             if (last_points < red && hp >= red) {
-                v1[count] = red;
-                v2[count] = INTERFACE_NUMBERS_COLOR_YELLOW;
+                transit_points[count] = red;
+                transit_colors[count] = INTERFACE_NUMBERS_COLOR_YELLOW;
                 count += 1;
             }
 
             if (last_points < yellow && hp >= yellow) {
-                v1[count] = yellow;
-                v2[count] = INTERFACE_NUMBERS_COLOR_WHITE;
+                transit_points[count] = yellow;
+                transit_colors[count] = INTERFACE_NUMBERS_COLOR_WHITE;
                 count += 1;
             }
         } else {
             if (last_points >= yellow && hp < yellow) {
-                v1[count] = yellow;
-                v2[count] = INTERFACE_NUMBERS_COLOR_YELLOW;
+                transit_points[count] = yellow;
+                transit_colors[count] = INTERFACE_NUMBERS_COLOR_YELLOW;
                 count += 1;
             }
 
             if (last_points >= red && hp < red) {
-                v1[count] = red;
-                v2[count] = INTERFACE_NUMBERS_COLOR_RED;
+                transit_points[count] = red;
+                transit_colors[count] = INTERFACE_NUMBERS_COLOR_RED;
                 count += 1;
             }
         }
     }
 
-    v1[count] = hp;
+    transit_points[count] = hp;
 
     if (animate) {
         int delay = 250 / (abs(last_points - hp) + 1);
         for (int index = 0; index < count; index++) {
-            intface_rotate_numbers(473 + gInterfaceBarContentOffset, 40, v1[index], v1[index + 1], v2[index], delay);
+            intface_rotate_numbers(473 + gInterfaceBarContentOffset, 40, transit_points[index], transit_points[index + 1], transit_colors[index], delay);
         }
     } else {
         intface_rotate_numbers(473 + gInterfaceBarContentOffset, 40, last_points, hp, color, 0);
@@ -2218,15 +2219,15 @@ static int intface_item_reload()
         return -1;
     }
 
-    bool v0 = false;
+    bool wasReloaded = false;
     while (item_w_try_reload(obj_dude, itemButtonItems[itemCurrentItem].item) != -1) {
-        v0 = true;
+        wasReloaded = true;
     }
 
     intface_toggle_item_state();
     intface_update_items(false);
 
-    if (!v0) {
+    if (!wasReloaded) {
         return -1;
     }
 
@@ -2236,6 +2237,27 @@ static int intface_item_reload()
     return 0;
 }
 
+// Internal helper for intface_rotate_numbers.
+static void intface_rotate_numbers_anim_step(unsigned char* src, unsigned char* dest, int delay, Rect* numbersRect, bool refreshMouse)
+{
+    buf_to_buf(src, 9, 17, 360, dest, gInterfaceBarWidth);
+
+    if (refreshMouse) {
+        mouse_info();
+        gmouse_bk_process();
+    }
+
+    renderPresent();
+    block_for_tocks(delay);
+    win_draw_rect(interfaceWindow, &numbersRect);
+}
+
+// Renders animated counters (AP and HP in the interface bar)
+//
+// [delay] is an animation delay.
+// [previousValue] is only meaningful for animation.
+// [offset] = 0 - grey, 120 - yellow, 240 - red.
+//
 // 0x456160
 static void intface_rotate_numbers(int x, int y, int previousValue, int value, int offset, int delay)
 {
@@ -2282,64 +2304,38 @@ static void intface_rotate_numbers(int x, int y, int previousValue, int value, i
         win_draw_rect(interfaceWindow, &numbersRect);
         if (delay != 0) {
             int change = value - previousValue >= 0 ? 1 : -1;
-            int v14 = previousValue >= 0 ? 1 : -1;
-            int v49 = change * v14;
+            int previousValueSign = previousValue >= 0 ? 1 : -1;
+            int animationStep = change * previousValueSign;
             while (previousValue != value) {
                 if ((hundreds | tens | ones) == 0) {
-                    v49 = 1;
+                    animationStep = 1;
                 }
 
-                buf_to_buf(upSrc, 9, 17, 360, onesDest, gInterfaceBarWidth);
-                mouse_info();
-                gmouse_bk_process();
-                renderPresent();
-                block_for_tocks(delay);
-                win_draw_rect(interfaceWindow, &numbersRect);
+                intface_rotate_numbers_anim_step(upSrc, onesDest, delay, &numbersRect, true);
 
-                ones += v49;
+                ones += animationStep;
 
                 if (ones > 9 || ones < 0) {
-                    buf_to_buf(upSrc, 9, 17, 360, tensDest, gInterfaceBarWidth);
-                    mouse_info();
-                    gmouse_bk_process();
-                    renderPresent();
-                    block_for_tocks(delay);
-                    win_draw_rect(interfaceWindow, &numbersRect);
+                    intface_rotate_numbers_anim_step(upSrc, tensDest, delay, &numbersRect, true);
 
-                    tens += v49;
-                    ones -= 10 * v49;
+                    tens += animationStep;
+                    ones -= 10 * animationStep;
                     if (tens == 10 || tens == -1) {
-                        buf_to_buf(upSrc, 9, 17, 360, hundredsDest, gInterfaceBarWidth);
-                        mouse_info();
-                        gmouse_bk_process();
-                        block_for_tocks(delay);
-                        win_draw_rect(interfaceWindow, &numbersRect);
+                        intface_rotate_numbers_anim_step(upSrc, hundredsDest, delay, &numbersRect, true);
 
-                        hundreds += v49;
-                        tens -= 10 * v49;
+                        hundreds += animationStep;
+                        tens -= 10 * animationStep;
                         if (hundreds == 10 || hundreds == -1) {
-                            hundreds -= 10 * v49;
+                            hundreds -= 10 * animationStep;
                         }
 
-                        buf_to_buf(downSrc, 9, 17, 360, hundredsDest, gInterfaceBarWidth);
-                        mouse_info();
-                        gmouse_bk_process();
-                        renderPresent();
-                        block_for_tocks(delay);
-                        win_draw_rect(interfaceWindow, &numbersRect);
+                        intface_rotate_numbers_anim_step(downSrc, hundredsDest, delay, &numbersRect, true);
                     }
 
-                    buf_to_buf(downSrc, 9, 17, 360, tensDest, gInterfaceBarWidth);
-                    block_for_tocks(delay);
-                    win_draw_rect(interfaceWindow, &numbersRect);
+                    intface_rotate_numbers_anim_step(downSrc, tensDest, delay, &numbersRect, false);
                 }
 
-                buf_to_buf(downSrc, 9, 17, 360, onesDest, gInterfaceBarWidth);
-                mouse_info();
-                gmouse_bk_process();
-                renderPresent();
-                block_for_tocks(delay);
-                win_draw_rect(interfaceWindow, &numbersRect);
+                intface_rotate_numbers_anim_step(downSrc, onesDest, delay, &numbersRect, true);
 
                 previousValue += change;
 
