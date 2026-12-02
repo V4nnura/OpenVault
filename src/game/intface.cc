@@ -2249,7 +2249,7 @@ static void intface_rotate_numbers_anim_step(unsigned char* src, unsigned char* 
 
     renderPresent();
     block_for_tocks(delay);
-    win_draw_rect(interfaceWindow, &numbersRect);
+    win_draw_rect(interfaceWindow, numbersRect);
 }
 
 // Renders animated counters (AP and HP in the interface bar)
