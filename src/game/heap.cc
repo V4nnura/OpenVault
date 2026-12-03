@@ -78,11 +78,10 @@ static bool heap_release_handle(Heap* heap, int handleIndex);
 static bool heap_clear_handles(Heap* heap, HeapHandle* handles, unsigned int count);
 static bool heap_find_free_block(Heap* heap, int size, void** blockPtr, int disallowSystemAllocation);
 static bool heap_build_free_list(Heap* heap);
-static int heap_qsort_compare_free(const void* leftPtr, const void* rightPtr);
+static int heap_qsort_compare_size(const void* leftPtr, const void* rightPtr);
 static bool heap_build_moveable_list(Heap* heap, int* moveableExtentsLengthPtr, int* maxBlocksLengthPtr);
 static int heap_qsort_compare_moveable(const void* leftPtr, const void* rightPtr);
 static bool heap_build_subblock_list(int extentIndex);
-static int heap_qsort_compare_subblock(const void* leftPtr, const void* rightPtr);
 
 // An array of pointers to free heap blocks.
 //
@@ -824,7 +823,7 @@ static bool heap_find_free_block(Heap* heap, int size, void** blockPtr, int disa
     }
 
     if (heap->freeBlocks > 1) {
-        qsort(heap_free_list, heap->freeBlocks, sizeof(*heap_free_list), heap_qsort_compare_free);
+        qsort(heap_free_list, heap->freeBlocks, sizeof(*heap_free_list), heap_qsort_compare_size);
     }
 
     // Take last free block (the biggest one).
@@ -894,7 +893,7 @@ static bool heap_find_free_block(Heap* heap, int size, void** blockPtr, int disa
         }
 
         // Sort moveable blocks by size (smallest -> largest)
-        qsort(heap_subblock_list, extent->moveableBlocksLength, sizeof(*heap_subblock_list), heap_qsort_compare_subblock);
+        qsort(heap_subblock_list, extent->moveableBlocksLength, sizeof(*heap_subblock_list), heap_qsort_compare_size);
 
         int reservedBlocksLength = 0;
 
@@ -1140,7 +1139,7 @@ static bool heap_build_free_list(Heap* heap)
 }
 
 // 0x44B2A0
-static int heap_qsort_compare_free(const void* leftPtr, const void* rightPtr)
+static int heap_qsort_compare_size(const void* leftPtr, const void* rightPtr)
 {
     HeapBlockHeader* header1 = *(HeapBlockHeader**)leftPtr;
     HeapBlockHeader* header2 = *(HeapBlockHeader**)rightPtr;
@@ -1266,14 +1265,6 @@ static bool heap_build_subblock_list(int extentIndex)
     }
 
     return moveableBlockIndex == extent->moveableBlocksLength;
-}
-
-// 0x44B2A0
-static int heap_qsort_compare_subblock(const void* leftPtr, const void* rightPtr)
-{
-    HeapBlockHeader* header1 = *(HeapBlockHeader**)leftPtr;
-    HeapBlockHeader* header2 = *(HeapBlockHeader**)rightPtr;
-    return header1->size - header2->size;
 }
 
 } // namespace fallout
