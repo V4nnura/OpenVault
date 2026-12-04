@@ -1057,9 +1057,9 @@ void gmouse_handle_event(int mouseX, int mouseY, int mouseState)
                 case OBJ_TYPE_CRITTER:
                     if (target == obj_dude) {
                         if (FID_ANIM_TYPE(obj_dude->fid) == ANIM_STAND) {
-                            Rect a1;
-                            if (obj_inc_rotation(target, &a1) == 0) {
-                                tile_refresh_rect(&a1, target->elevation);
+                            Rect dudeRect;
+                            if (obj_inc_rotation(target, &dudeRect) == 0) {
+                                tile_refresh_rect(&dudeRect, target->elevation);
                             }
                         }
                     } else {
@@ -1208,14 +1208,14 @@ void gmouse_handle_event(int mouseX, int mouseY, int mouseState)
             }
 
             if (gmouse_3d_build_menu_frame(mouseX, mouseY, actionMenuItems, actionMenuItemsCount, scr_size.lrx - scr_size.ulx + 1, scr_size.lry - scr_size.uly - 99) == 0) {
-                Rect v43;
+                Rect cursorRect;
                 int fid = art_id(OBJ_TYPE_INTERFACE, 283, 0, 0, 0);
                 // NOTE: Uninline.
-                if (gmouse_3d_set_flat_fid(fid, &v43) == 0 && gmouse_3d_move_to(mouseX, mouseY, map_elevation, &v43) == 0) {
-                    tile_refresh_rect(&v43, map_elevation);
+                if (gmouse_3d_set_flat_fid(fid, &cursorRect) == 0 && gmouse_3d_move_to(mouseX, mouseY, map_elevation, &cursorRect) == 0) {
+                    tile_refresh_rect(&cursorRect, map_elevation);
                     map_disable_bk_processes();
 
-                    int v33 = mouseY;
+                    int newMouseY = mouseY;
                     int actionIndex = 0;
                     while ((mouse_get_buttons() & MOUSE_EVENT_LEFT_BUTTON_UP) == 0) {
                         sharedFpsLimiter.mark();
@@ -1226,20 +1226,20 @@ void gmouse_handle_event(int mouseX, int mouseY, int mouseState)
                             actionMenuItems[actionIndex] = 0;
                         }
 
-                        int v48, v47;
-                        mouse_get_position(&v48, &v47);
+                        int updatedMouseX, updatedMouseY;
+                        mouse_get_position(&updatedMouseX, &updatedMouseY);
 
-                        if (abs(v47 - v33) > 10) {
-                            if (v33 >= v47) {
+                        if (abs(updatedMouseY - newMouseY) > 10) {
+                            if (newMouseY >= updatedMouseY) {
                                 actionIndex -= 1;
                             } else {
                                 actionIndex += 1;
                             }
 
                             if (gmouse_3d_highlight_menu_frame(actionIndex) == 0) {
-                                tile_refresh_rect(&v43, map_elevation);
+                                tile_refresh_rect(&cursorRect, map_elevation);
                             }
-                            v33 = v47;
+                            newMouseY = updatedMouseY;
                         }
 
                         renderPresent();
@@ -1253,10 +1253,10 @@ void gmouse_handle_event(int mouseX, int mouseY, int mouseState)
                     gmouse_3d_last_mouse_y = mouseY;
                     gmouse_3d_last_move_time = get_time();
 
-                    mouse_set_position(mouseX, v33);
+                    mouse_set_position(mouseX, newMouseY);
 
-                    if (gmouse_3d_reset_flat_fid(&v43) == 0) {
-                        tile_refresh_rect(&v43, map_elevation);
+                    if (gmouse_3d_reset_flat_fid(&cursorRect) == 0) {
+                        tile_refresh_rect(&cursorRect, map_elevation);
                     }
 
                     switch (actionMenuItems[actionIndex]) {
@@ -1269,8 +1269,8 @@ void gmouse_handle_event(int mouseX, int mouseY, int mouseState)
                         }
                         break;
                     case GAME_MOUSE_ACTION_MENU_ITEM_ROTATE:
-                        if (obj_inc_rotation(target, &v43) == 0) {
-                            tile_refresh_rect(&v43, target->elevation);
+                        if (obj_inc_rotation(target, &cursorRect) == 0) {
+                            tile_refresh_rect(&cursorRect, target->elevation);
                         }
                         break;
                     case GAME_MOUSE_ACTION_MENU_ITEM_TALK:
