@@ -927,7 +927,7 @@ int map_load_idx(int map)
 int map_load_file(DB_FILE* stream)
 {
     map_save_in_game(true);
-    gsound_background_play("wind2", 12, 13, 16);
+    gsound_background_play("wind2", GSOUND_LIMIT_AFTER, GSOUND_MEMORY, GSOUND_LOOP);
     map_disable_bk_processes();
     partyMemberPrepLoad();
     gmouse_disable_scrolling();
