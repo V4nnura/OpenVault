@@ -1142,7 +1142,7 @@ int world_map(WorldMapContext ctx)
         }
 
         gmouse_set_cursor(MOUSE_CURSOR_ARROW);
-        gsound_background_play_level_music("03WRLDMP", 12);
+        gsound_background_play_level_music("03WRLDMP", GSOUND_LIMIT_AFTER);
 
         hover = 0;
 
@@ -3752,7 +3752,7 @@ int PlayCityMapMusic()
 
     map_idx = map_get_index_number();
     if (map_idx != -1) {
-        return gsound_background_play_level_music(CityMusic[map_idx], 12);
+        return gsound_background_play_level_music(CityMusic[map_idx], GSOUND_LIMIT_AFTER);
     }
 
     debug_printf("\nMAP: Failed to find map ID for music!");
