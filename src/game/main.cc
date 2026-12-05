@@ -147,7 +147,7 @@ int gnw_main(int argc, char** argv)
 
         while (!done) {
             kb_clear();
-            gsound_background_play_level_music("07DESERT", 11);
+            gsound_background_play_level_music("07DESERT", GSOUND_LIMIT_BEFORE);
             main_menu_show(1);
 
             mouse_show();
@@ -609,7 +609,7 @@ static void main_death_scene()
                 gsound_speech_callback_set(main_death_voiceover_callback);
 
                 unsigned int delay;
-                if (gsound_speech_play(deathFileNameList[deathFileNameIndex], 10, 14, 15) == -1) {
+                if (gsound_speech_play(deathFileNameList[deathFileNameIndex], GSOUND_LOAD_NO_PLAY, GSOUND_STREAM, GSOUND_NO_LOOP) == -1) {
                     delay = 3000;
                 } else {
                     delay = UINT_MAX;
