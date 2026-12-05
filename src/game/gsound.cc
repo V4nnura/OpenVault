@@ -128,7 +128,7 @@ static char snd_lookup_scenery_action[SCENERY_SOUND_EFFECT_COUNT] = {
 static GameSoundStorageType background_storage_requested = GSOUND_STORAGE_INVALID;
 
 // 0x505474
-static GameSoundLoopingMode background_loop_requested = GSOUND_STORAGE_INVALID;
+static GameSoundLoopingMode background_loop_requested = GSOUND_LOOPING_INVALID;
 
 // 0x505478
 static char* sound_sfx_path = _aSoundSfx;
