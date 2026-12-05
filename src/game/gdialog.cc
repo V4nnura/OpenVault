@@ -902,7 +902,7 @@ int scr_dialogue_exit()
     gmouse_enable_scrolling();
 
     if (gDialogMusicVol == -1) {
-        gsound_background_restart_last(11);
+        gsound_background_restart_last(GSOUND_LIMIT_BEFORE);
     } else {
         gsound_background_volume_set(gDialogMusicVol);
     }
