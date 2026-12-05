@@ -42,7 +42,7 @@ static bool gsound_compressed_query(char* filePath);
 static void gsound_internal_speech_callback(void* userData, int event);
 static void gsound_internal_background_callback(void* userData, int event);
 static void gsound_internal_effect_callback(void* userData, int event);
-static int gsound_background_allocate(Sound** out_s, int a2, int a3);
+static int gsound_background_allocate(Sound** outSound, GameSoundStorageType storageType, GameSoundLoopingMode loopingMode);
 static int gsound_background_find_with_copy(char* dest, const char* src);
 static int gsound_background_find_dont_copy(char* dest, const char* src);
 static int gsound_speech_find_dont_copy(char* dest, const char* src);
@@ -125,10 +125,10 @@ static char snd_lookup_scenery_action[SCENERY_SOUND_EFFECT_COUNT] = {
 };
 
 // 0x505470
-static int background_storage_requested = -1;
+static GameSoundStorageType background_storage_requested = GSOUND_STORAGE_INVALID;
 
 // 0x505474
-static int background_loop_requested = -1;
+static GameSoundLoopingMode background_loop_requested = GSOUND_STORAGE_INVALID;
 
 // 0x505478
 static char* sound_sfx_path = _aSoundSfx;
@@ -499,7 +499,7 @@ void gsound_background_enable()
         if (!gsound_background_enabled) {
             movieSetVolume((int)(background_volume * 0.94));
             gsound_background_enabled = true;
-            gsound_background_restart_last(12);
+            gsound_background_restart_last(GSOUND_LIMIT_AFTER);
         }
     }
 }
@@ -627,15 +627,38 @@ int gsound_background_length_get()
     return soundLength(gsound_background_tag);
 }
 
-// [fileName] is base file name, without path and extension.
-//
-// 0x447FAC
-int gsound_background_play(const char* fileName, int a2, int a3, int a4)
+/*
+    [fileName] is base file name, without path and extension.
+
+    readLimitMode
+        GSOUND_LOAD_NO_PLAY = don't auto play sound after loading
+        GSOUND_LIMIT_BEFORE = set read limit before soundLoad, autoplay
+        GSOUND_LIMIT_AFTER = set read limit after soundLoad, autoplay
+    storageType
+        GSOUND_MEMORY = load entire sound into memory before playing
+        GSOUND_STREAM = stream sound from disk while playing
+    loopingMode
+        GSOUND_NO_LOOP
+        GSOUND_LOOP
+
+    examples:
+        backgroundSoundLoad("akiss", GSOUND_LIMIT_AFTER, GSOUND_STREAM, GSOUND_NO_LOOP) (endgame)
+        backgroundSoundLoad("10labone", GSOUND_LIMIT_BEFORE, GSOUND_STREAM, GSOUND_LOOP); (endgame)
+        backgroundSoundLoad(fileName, readLimitMode, GSOUND_STREAM, GSOUND_LOOP); (map music)
+        backgroundSoundLoad("wind2", GSOUND_LIMIT_AFTER, GSOUND_MEMORY, GSOUND_LOOP); (map load sound)
+
+        these use the last storage/loop settings passed to backgroundSoundLoad
+        backgroundSoundRestart(GSOUND_LIMIT_BEFORE); (end of of script)
+        backgroundSoundRestart(GSOUND_LIMIT_AFTER); (game init, volume change)
+
+    0x447FAC
+*/
+int gsound_background_play(const char* fileName, GameSoundReadLimitMode readLimitMode, GameSoundStorageType storageType, GameSoundLoopingMode loopingMode)
 {
     int rc;
 
-    background_storage_requested = a3;
-    background_loop_requested = a4;
+    background_storage_requested = storageType;
+    background_loop_requested = loopingMode;
 
     strcpy(background_fname_requested, fileName);
 
@@ -653,7 +676,7 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
 
     gsound_background_stop();
 
-    rc = gsound_background_allocate(&gsound_background_tag, a3, a4);
+    rc = gsound_background_allocate(&gsound_background_tag, storageType, loopingMode);
     if (rc != 0) {
         if (gsound_debug) {
             debug_printf("failed because sound could not be allocated.\n");
@@ -688,9 +711,9 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
     }
 
     char path[COMPAT_MAX_PATH + 1];
-    if (a3 == 13) {
+    if (storageType == GSOUND_MEMORY) {
         rc = gsound_background_find_dont_copy(path, fileName);
-    } else if (a3 == 14) {
+    } else if (storageType == GSOUND_STREAM) {
         rc = gsound_background_find_with_copy(path, fileName);
     }
 
@@ -705,7 +728,7 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
         return -1;
     }
 
-    if (a4 == 16) {
+    if (loopingMode == GSOUND_LOOP) {
         rc = soundLoop(gsound_background_tag, 0xFFFF);
         if (rc != SOUND_NO_ERROR) {
             if (gsound_debug) {
@@ -726,7 +749,7 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
         }
     }
 
-    if (a2 == 11) {
+    if (readLimitMode == GSOUND_LIMIT_BEFORE) {
         rc = soundSetReadLimit(gsound_background_tag, 0x40000);
         if (rc != SOUND_NO_ERROR) {
             if (gsound_debug) {
@@ -747,7 +770,7 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
         return -1;
     }
 
-    if (a2 != 11) {
+    if (readLimitMode != GSOUND_LIMIT_BEFORE) {
         rc = soundSetReadLimit(gsound_background_tag, 0x40000);
         if (rc != 0) {
             if (gsound_debug) {
@@ -756,7 +779,7 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
         }
     }
 
-    if (a2 == 10) {
+    if (readLimitMode == GSOUND_LOAD_NO_PLAY) {
         return 0;
     }
 
@@ -780,9 +803,9 @@ int gsound_background_play(const char* fileName, int a2, int a3, int a4)
 }
 
 // 0x448338
-int gsound_background_play_level_music(const char* a1, int a2)
+int gsound_background_play_level_music(const char* fileName, GameSoundReadLimitMode readLimitMode)
 {
-    return gsound_background_play(a1, a2, 14, 16);
+    return gsound_background_play(fileName, readLimitMode, GSOUND_STREAM, GSOUND_LOOP);
 }
 
 // 0x44834C
@@ -838,10 +861,10 @@ void gsound_background_stop()
 }
 
 // 0x44843C
-void gsound_background_restart_last(int value)
+void gsound_background_restart_last(GameSoundReadLimitMode readLimitMode)
 {
     if (background_fname_requested[0] != '\0') {
-        if (gsound_background_play(background_fname_requested, value, background_storage_requested, background_loop_requested) != 0) {
+        if (gsound_background_play(background_fname_requested, readLimitMode, background_storage_requested, background_loop_requested) != 0) {
             if (gsound_debug)
                 debug_printf(" background restart failed ");
         }
@@ -961,7 +984,7 @@ int gsound_speech_length_get()
 }
 
 // 0x4485D0
-int gsound_speech_play(const char* fname, int a2, int a3, int a4)
+int gsound_speech_play(const char* fileName, GameSoundReadLimitMode readLimitMode, GameSoundStorageType storageType, GameSoundLoopingMode loopingMode)
 {
     char path[COMPAT_MAX_PATH + 1];
 
@@ -974,13 +997,13 @@ int gsound_speech_play(const char* fname, int a2, int a3, int a4)
     }
 
     if (gsound_debug) {
-        debug_printf("Loading speech sound file %s%s...", fname, ".ACM");
+        debug_printf("Loading speech sound file %s%s...", fileName, ".ACM");
     }
 
     // uninline
     gsound_speech_stop();
 
-    if (gsound_background_allocate(&gsound_speech_tag, a3, a4)) {
+    if (gsound_background_allocate(&gsound_speech_tag, storageType, loopingMode)) {
         if (gsound_debug) {
             debug_printf("failed because sound could not be allocated.\n");
         }
@@ -997,7 +1020,7 @@ int gsound_speech_play(const char* fname, int a2, int a3, int a4)
         return -1;
     }
 
-    if (gsound_speech_find_dont_copy(path, fname)) {
+    if (gsound_speech_find_dont_copy(path, fileName)) {
         if (gsound_debug) {
             debug_printf("failed because the file could not be found.\n");
         }
@@ -1006,7 +1029,7 @@ int gsound_speech_play(const char* fname, int a2, int a3, int a4)
         return -1;
     }
 
-    if (a4 == 16) {
+    if (loopingMode == GSOUND_LOOP) {
         if (soundLoop(gsound_speech_tag, 0xFFFF)) {
             if (gsound_debug) {
                 debug_printf("failed because looping could not be set.\n");
@@ -1023,7 +1046,7 @@ int gsound_speech_play(const char* fname, int a2, int a3, int a4)
         }
     }
 
-    if (a2 == 11) {
+    if (readLimitMode == GSOUND_LIMIT_BEFORE) {
         if (soundSetReadLimit(gsound_speech_tag, 0x40000)) {
             if (gsound_debug) {
                 debug_printf("unable to set read limit ");
@@ -1040,7 +1063,7 @@ int gsound_speech_play(const char* fname, int a2, int a3, int a4)
         return -1;
     }
 
-    if (a2 != 11) {
+    if (readLimitMode != GSOUND_LIMIT_BEFORE) {
         if (soundSetReadLimit(gsound_speech_tag, 0x40000)) {
             if (gsound_debug) {
                 debug_printf("unable to set read limit ");
@@ -1048,7 +1071,7 @@ int gsound_speech_play(const char* fname, int a2, int a3, int a4)
         }
     }
 
-    if (a2 == 10) {
+    if (readLimitMode == GSOUND_LOAD_NO_PLAY) {
         return 0;
     }
 
@@ -1133,7 +1156,7 @@ void gsound_speech_unpause()
 }
 
 // 0x4489BC
-int gsound_play_sfx_file_volume(const char* a1, int a2)
+int gsound_play_sfx_file_volume(const char* name, int volume)
 {
     Sound* v1;
 
@@ -1145,7 +1168,7 @@ int gsound_play_sfx_file_volume(const char* a1, int a2)
         return -1;
     }
 
-    v1 = gsound_load_sound_volume(a1, NULL, a2);
+    v1 = gsound_load_sound_volume(name, NULL, volume);
     if (v1 == NULL) {
         return -1;
     }
@@ -1313,7 +1336,7 @@ void gsound_delete_sfx(Sound* sound)
 }
 
 // 0x448E20
-int gsnd_anim_sound(Sound* sound, void* a2)
+int gsnd_anim_sound(Sound* sound, void* objectPtr)
 {
     if (!gsound_initialized) {
         return 0;
@@ -1355,32 +1378,26 @@ int gsound_play_sound(Sound* sound)
 // 0x448E64
 int gsound_compute_relative_volume(Object* obj)
 {
-    int type;
-    int v3;
-    Object* v7;
-    Rect v12;
-    Rect v14;
-    Rect iso_win_rect;
-    int distance;
-    int perception;
-
-    v3 = 0x7FFF;
+    int v3 = 0x7FFF;
 
     if (obj) {
-        type = FID_TYPE(obj->fid);
+        int type = FID_TYPE(obj->fid);
         if (type == 0 || type == 1 || type == 2) {
-            v7 = obj_top_environment(obj);
+            Object* v7 = obj_top_environment(obj);
             if (!v7) {
                 v7 = obj;
             }
 
+            Rect v14;
             obj_bound(v7, &v14);
 
+            Rect iso_win_rect;
             win_get_rect(display_win, &iso_win_rect);
 
+            Rect v12;
             if (rect_inside_bound(&v14, &iso_win_rect, &v12) == -1) {
-                distance = obj_dist(v7, obj_dude);
-                perception = stat_level(obj_dude, STAT_PERCEPTION);
+                int distance = obj_dist(v7, obj_dude);
+                int perception = stat_level(obj_dude, STAT_PERCEPTION);
                 if (distance > perception) {
                     if (distance < 2 * perception) {
                         v3 = 0x7FFF - 0x5554 * (distance - perception) / perception;
@@ -1398,34 +1415,34 @@ int gsound_compute_relative_volume(Object* obj)
 }
 
 // 0x448F34
-char* gsnd_build_character_sfx_name(Object* a1, int anim, int extra)
+char* gsnd_build_character_sfx_name(Object* object, int anim, int weaponAnimationCode)
 {
     char v7[13];
     char v8;
     char v9;
 
-    if (art_get_base_name(FID_TYPE(a1->fid), a1->fid & 0xFFF, v7) == -1) {
+    if (art_get_base_name(FID_TYPE(object->fid), object->fid & 0xFFF, v7) == -1) {
         return NULL;
     }
 
     if (anim == ANIM_TAKE_OUT) {
-        if (art_get_code(anim, extra, &v8, &v9) == -1) {
+        if (art_get_code(anim, weaponAnimationCode, &v8, &v9) == -1) {
             return NULL;
         }
     } else {
-        if (art_get_code(anim, (a1->fid & 0xF000) >> 12, &v8, &v9) == -1) {
+        if (art_get_code(anim, (object->fid & 0xF000) >> 12, &v8, &v9) == -1) {
             return NULL;
         }
     }
 
     // TODO: Check.
     if (anim == ANIM_FALL_FRONT || anim == ANIM_FALL_BACK) {
-        if (extra == CHARACTER_SOUND_EFFECT_PASS_OUT) {
+        if (weaponAnimationCode == CHARACTER_SOUND_EFFECT_PASS_OUT) {
             v8 = 'Y';
-        } else if (extra == CHARACTER_SOUND_EFFECT_DIE) {
+        } else if (weaponAnimationCode == CHARACTER_SOUND_EFFECT_DIE) {
             v8 = 'Z';
         }
-    } else if ((anim == ANIM_THROW_PUNCH || anim == ANIM_KICK_LEG) && extra == CHARACTER_SOUND_EFFECT_CONTACT) {
+    } else if ((anim == ANIM_THROW_PUNCH || anim == ANIM_KICK_LEG) && weaponAnimationCode == CHARACTER_SOUND_EFFECT_CONTACT) {
         v8 = 'Z';
     }
 
@@ -1435,17 +1452,17 @@ char* gsnd_build_character_sfx_name(Object* a1, int anim, int extra)
 }
 
 // 0x449020
-char* gsnd_build_ambient_sfx_name(const char* a1)
+char* gsnd_build_ambient_sfx_name(const char* name)
 {
-    snprintf(sfx_file_name, sizeof(sfx_file_name), "A%6s%1d", a1, 1);
+    snprintf(sfx_file_name, sizeof(sfx_file_name), "A%6s%1d", name, 1);
     compat_strupr(sfx_file_name);
     return sfx_file_name;
 }
 
 // 0x449048
-char* gsnd_build_interface_sfx_name(const char* a1)
+char* gsnd_build_interface_sfx_name(const char* name)
 {
-    snprintf(sfx_file_name, sizeof(sfx_file_name), "N%6s%1d", a1, 1);
+    snprintf(sfx_file_name, sizeof(sfx_file_name), "N%6s%1d", name, 1);
     compat_strupr(sfx_file_name);
     return sfx_file_name;
 }
@@ -1749,19 +1766,21 @@ static void gsound_internal_effect_callback(void* userData, int event)
 }
 
 // 0x449408
-static int gsound_background_allocate(Sound** soundPtr, int a2, int a3)
+// storageType relates to sound type
+// loopingMode relates to sound flags
+static int gsound_background_allocate(Sound** soundPtr, GameSoundStorageType storageType, GameSoundLoopingMode loopingMode)
 {
     int soundFlags = SOUND_FLAG_0x02 | SOUND_16BIT;
     int type = 0;
-    if (a2 == 13) {
+    if (storageType == GSOUND_MEMORY) {
         type |= SOUND_TYPE_MEMORY;
-    } else if (a2 == 14) {
+    } else if (storageType == GSOUND_STREAM) {
         type |= SOUND_TYPE_STREAMING;
     }
 
-    if (a3 == 15) {
+    if (loopingMode == GSOUND_NO_LOOP) {
         type |= SOUND_TYPE_FIRE_AND_FORGET;
-    } else if (a3 == 16) {
+    } else if (loopingMode == GSOUND_LOOP) {
         soundFlags |= SOUND_LOOPING;
     }
 
