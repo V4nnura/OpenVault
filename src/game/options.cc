@@ -1329,7 +1329,7 @@ static void DoThing(int eventCode)
                 gsound_speech_volume_set(speech_volume);
                 v52 = 1;
                 if (speechVolumeExample == 0) {
-                    gsound_speech_play("narrator\\options", 12, 13, 15);
+                    gsound_speech_play("narrator\\options", GSOUND_LIMIT_AFTER, GSOUND_MEMORY, GSOUND_NO_LOOP);
                     speechVolumeExample = 40;
                 } else {
                     speechVolumeExample--;
