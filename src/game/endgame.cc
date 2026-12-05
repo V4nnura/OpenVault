@@ -299,7 +299,7 @@ void endgame_movie()
     endgame_maybe_done = 0;
     add_bk_process(endgame_movie_bk_process);
     gsound_background_callback_set(endgame_movie_callback);
-    gsound_background_play("maybe", 12, 14, 15);
+    gsound_background_play("maybe", GSOUND_LIMIT_AFTER, GSOUND_STREAM, GSOUND_NO_LOOP);
     pause_for_tocks(3000);
 
     // NOTE: Result is ignored. I guess there was some kind of switch for male
@@ -684,7 +684,7 @@ static void endgame_load_voiceover(const char* fileBaseName)
     // Build speech file path.
     snprintf(path, sizeof(path), "%s%s", "narrator\\", fileBaseName);
 
-    if (gsound_speech_play(path, 10, 14, 15) != -1) {
+    if (gsound_speech_play(path, GSOUND_LOAD_NO_PLAY, GSOUND_STREAM, GSOUND_NO_LOOP) != -1) {
         endgame_voiceover_loaded = true;
     }
 
@@ -886,7 +886,7 @@ static void endgame_movie_callback()
 static void endgame_movie_bk_process()
 {
     if (endgame_maybe_done) {
-        gsound_background_play("10labone", 11, 14, 16);
+        gsound_background_play("10labone", GSOUND_LIMIT_BEFORE, GSOUND_STREAM, GSOUND_LOOP);
         gsound_background_callback_set(NULL);
         remove_bk_process(endgame_movie_bk_process);
     }
