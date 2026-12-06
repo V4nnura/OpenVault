@@ -1475,7 +1475,6 @@ char* gsnd_build_weapon_sfx_name(int effectType, Object* weapon, int hitMode, Ob
     char effectTypeCode;
     char materialCode;
     Proto* proto;
-    int damage_type;
 
     weaponSoundCode = item_w_sound_id(weapon);
     effectTypeCode = snd_lookup_weapon_type[effectType];
@@ -1493,8 +1492,12 @@ char* gsnd_build_weapon_sfx_name(int effectType, Object* weapon, int hitMode, Ob
         soundVariant = 1;
     }
 
-    damage_type = item_w_damage_type(weapon);
-    if (effectTypeCode != 'H' || target == NULL || damage_type == DAMAGE_TYPE_EXPLOSION || damage_type == DAMAGE_TYPE_PLASMA || damage_type == DAMAGE_TYPE_EMP) {
+    int damage_type = item_w_damage_type(weapon);
+    if (effectTypeCode != 'H'
+        || target == NULL
+        || damage_type == DAMAGE_TYPE_EXPLOSION
+        || damage_type == DAMAGE_TYPE_PLASMA
+        || damage_type == DAMAGE_TYPE_EMP) {
         materialCode = 'X';
     } else {
         const int type = FID_TYPE(target->fid);
