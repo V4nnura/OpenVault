@@ -232,18 +232,18 @@ void process_bk()
 }
 
 // 0x4B3454
-void GNW_add_input_buffer(int logicalKey)
+void GNW_add_input_buffer(int logical_key)
 {
-    if (logicalKey == -1) {
+    if (logical_key == -1) {
         return;
     }
 
-    if (logicalKey == pause_key) {
+    if (logical_key == pause_key) {
         pause_game();
         return;
     }
 
-    if (logicalKey == screendump_key) {
+    if (logical_key == screendump_key) {
         dump_screen();
         return;
     }
@@ -253,7 +253,7 @@ void GNW_add_input_buffer(int logicalKey)
     }
 
     inputdata* inputEvent = &(input_buffer[input_put]);
-    inputEvent->input = logicalKey;
+    inputEvent->input = logical_key;
 
     mouse_get_position(&(inputEvent->mx), &(inputEvent->my));
 
@@ -1068,9 +1068,9 @@ void GNW95_input_exit()
 // 0x4B4538
 void GNW95_process_message()
 {
-    // We need to process event loop even if program is not active or keyboard
-    // is disabled, because if we ignore it, we'll never be able to reactivate
-    // it again.
+    // We need to process event loop even if program is not
+    // active or keyboard is disabled, because if we ignore
+    // it, we'll never be able to reactivate it again.
 
     ProcessLeftStick();
     ProcessRightStick();
@@ -1179,8 +1179,8 @@ void GNW95_clear_time_stamps()
 // 0x4B465C
 static void GNW95_process_key(KeyboardData* data)
 {
-    // Use originally pressed scancode, not qwerty-remapped one, for tracking
-    // timestamps, see usage from |_GNW95_process_message|.
+    // Use originally pressed scancode, not qwerty-remapped one, for
+    // tracking timestamps, see usage from |_GNW95_process_message|.
     int scanCode = data->key;
 
 #if defined(__APPLE__) && TARGET_OS_IOS
