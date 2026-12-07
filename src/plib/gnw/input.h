@@ -14,12 +14,12 @@ typedef void(BackgroundProcess)();
 typedef int(PauseWinFunc)();
 typedef int(ScreenDumpFunc)(int width, int height, unsigned char* buffer, unsigned char* palette);
 
-int GNW_input_init(int use_msec_timer);
+int GNW_input_init();
 void GNW_input_exit();
 int get_input();
 void get_input_position(int* x, int* y);
 void process_bk();
-void GNW_add_input_buffer(int a1);
+void GNW_add_input_buffer(int logical_key);
 void flush_input_buffer();
 void GNW_do_bk_process();
 void add_bk_process(BackgroundProcess* f);
