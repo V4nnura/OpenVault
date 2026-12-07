@@ -96,9 +96,6 @@ static bool game_paused;
 // 0x671EE4
 static int screendump_key;
 
-// 0x671EE8
-static int using_msec_timer;
-
 // 0x671EEC
 static int pause_key;
 
@@ -124,7 +121,7 @@ static bool bk_disabled;
 static unsigned int bk_process_time;
 
 // 0x4B32C0
-int GNW_input_init(int use_msec_timer)
+int GNW_input_init()
 {
     if (!dxinput_init()) {
         return -1;
@@ -145,7 +142,6 @@ int GNW_input_init(int use_msec_timer)
     GNW95_build_key_map();
     GNW95_clear_time_stamps();
 
-    using_msec_timer = use_msec_timer;
     input_put = 0;
     input_get = -1;
     input_mx = -1;
@@ -236,18 +232,18 @@ void process_bk()
 }
 
 // 0x4B3454
-void GNW_add_input_buffer(int a1)
+void GNW_add_input_buffer(int logicalKey)
 {
-    if (a1 == -1) {
+    if (logicalKey == -1) {
         return;
     }
 
-    if (a1 == pause_key) {
+    if (logicalKey == pause_key) {
         pause_game();
         return;
     }
 
-    if (a1 == screendump_key) {
+    if (logicalKey == screendump_key) {
         dump_screen();
         return;
     }
@@ -257,7 +253,7 @@ void GNW_add_input_buffer(int a1)
     }
 
     inputdata* inputEvent = &(input_buffer[input_put]);
-    inputEvent->input = a1;
+    inputEvent->input = logicalKey;
 
     mouse_get_position(&(inputEvent->mx), &(inputEvent->my));
 
