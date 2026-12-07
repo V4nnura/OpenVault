@@ -148,7 +148,7 @@ int win_init(VideoOptions* video_options, int flags)
 
     GNW_debug_init();
 
-    if (GNW_input_init(flags) == -1) {
+    if (GNW_input_init() == -1) {
         return WINDOW_MANAGER_ERR_INITIALIZING_INPUT;
     }
 
