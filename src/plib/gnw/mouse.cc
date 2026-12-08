@@ -17,8 +17,8 @@ static void mouse_clip();
 
 // The default mouse cursor buffer.
 //
-// Initially it contains color codes, which will be replaced at startup
-// according to loaded palette.
+// Initially it contains color codes, which will be
+// replaced at startup according to loaded palette.
 //
 // Available color codes:
 // - 0: transparent
@@ -329,18 +329,13 @@ static void mouse_anim()
 void mouse_show()
 {
     unsigned char* cursorData;
-    int clipX;
-    int clipWidth;
-    int clipY;
-    int clipHeight;
-    int cursorDataIndex;
 
     cursorData = mouse_buf;
     if (have_mouse) {
         if (!mouse_blit_trans || !mouse_is_hidden) {
             win_get_mouse_buf(mouse_buf);
             cursorData = mouse_buf;
-            cursorDataIndex = 0;
+            int cursorDataIndex = 0;
 
             for (int y = 0; y < mouse_length; y++) {
                 for (int x = 0; x < mouse_width; x++) {
@@ -353,10 +348,12 @@ void mouse_show()
             }
         }
 
+        int clipX;
+        int clipWidth;
         if (mouse_x >= scr_size.ulx) {
             if (mouse_width + mouse_x - 1 <= scr_size.lrx) {
-                clipWidth = mouse_width;
                 clipX = 0;
+                clipWidth = mouse_width;
             } else {
                 clipX = 0;
                 clipWidth = scr_size.lrx - mouse_x + 1;
@@ -366,6 +363,8 @@ void mouse_show()
             clipWidth = mouse_width - (scr_size.ulx - mouse_x);
         }
 
+        int clipY;
+        int clipHeight;
         if (mouse_y >= scr_size.uly) {
             if (mouse_length + mouse_y - 1 <= scr_size.lry) {
                 clipY = 0;
@@ -793,9 +792,7 @@ void mouse_get_hotspot(int* hotx, int* hoty)
 // 0x4B534C
 void mouse_set_hotspot(int hotx, int hoty)
 {
-    bool mh;
-
-    mh = mouse_is_hidden;
+    bool mh = mouse_is_hidden;
     if (!mouse_is_hidden) {
         mouse_hide();
     }
@@ -930,8 +927,7 @@ void convertMouseWheelToArrowKey(int* keyCodePtr)
 {
     if (*keyCodePtr == -1) {
         if ((mouse_get_buttons() & MOUSE_EVENT_WHEEL) != 0) {
-            int wheelX;
-            int wheelY;
+            int wheelX, wheelY;
             mouseGetWheel(&wheelX, &wheelY);
 
             if (wheelY > 0) {
