@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <limits>
+
 #include "game/art.h"
 #include "game/combat.h"
 #include "game/config.h"
@@ -448,6 +450,15 @@ int proto_read_protoUpdateData(Object* obj, DB_FILE* stream)
     if (db_freadInt32(stream, &(inventory->capacity)) == -1) return -1;
     // CE: Original code reads inventory items pointer which is meaningless.
     if (db_freadInt32(stream, &temp) == -1) return -1;
+
+    if (inventory->length < 0
+        || inventory->capacity < inventory->length
+        || static_cast<size_t>(inventory->capacity) > std::numeric_limits<size_t>::max() / sizeof(InventoryItem)) {
+        debug_printf("\nError reading object: invalid inventory length/capacity %d/%d.\n",
+            inventory->length,
+            inventory->capacity);
+        return -1;
+    }
 
     if (PID_TYPE(obj->pid) == OBJ_TYPE_CRITTER) {
         if (db_freadInt32(stream, &(obj->data.critter.reaction)) == -1) return -1;
