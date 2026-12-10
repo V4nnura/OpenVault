@@ -1137,7 +1137,7 @@ int action_get_an_object(Object* critter, Object* item)
         }
 
         // ground vs middle animation
-        int anim = (itemProto->item.data.container.openFlags & 0x01) == 0
+        int anim = (itemProto->item.data.container.openFlags & CONTAINER_FLAG_OPEN) == 0
             ? ANIM_MAGIC_HANDS_MIDDLE
             : ANIM_MAGIC_HANDS_GROUND;
         register_object_animate(critter, anim, 0);
