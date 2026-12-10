@@ -1187,21 +1187,21 @@ int obj_use(Object* user, Object* targetObj)
 // 0x48B7FC
 static int set_door_state_open(Object* door, Object* obj2)
 {
-    door->data.scenery.door.openFlags |= 0x01;
+    door->data.scenery.door.openFlags |= DOOR_FLAG_OPEN;
     return 0;
 }
 
 // 0x48B80C
 static int set_door_state_closed(Object* door, Object* obj2)
 {
-    door->data.scenery.door.openFlags &= ~0x01;
+    door->data.scenery.door.openFlags &= ~DOOR_FLAG_OPEN;
     return 0;
 }
 
 // 0x48B81C
 static int check_door_state(Object* door, Object* obj2)
 {
-    if ((door->data.scenery.door.openFlags & 0x01) == 0) {
+    if ((door->data.scenery.door.openFlags & DOOR_FLAG_OPEN) == 0) {
         door->flags &= ~OBJECT_OPEN_DOOR;
 
         // NOTE: Uninline.
@@ -1307,7 +1307,7 @@ int obj_use_door(Object* user, Object* door, bool animateOnly)
             end = animateOnly ? -1 : 0;
             step = -1;
         } else {
-            if (door->data.scenery.door.openFlags & 0x01) {
+            if (door->data.scenery.door.openFlags & DOOR_FLAG_OPEN) {
                 return -1;
             }
 
@@ -1546,10 +1546,10 @@ int obj_lock(Object* object)
 
     switch (PID_TYPE(object->pid)) {
     case OBJ_TYPE_ITEM:
-        object->data.flags |= OBJ_LOCKED;
+        object->data.flags |= CONTAINER_FLAG_LOCKED;
         break;
     case OBJ_TYPE_SCENERY:
-        object->data.scenery.door.openFlags |= OBJ_LOCKED;
+        object->data.scenery.door.openFlags |= DOOR_FLAG_LOCKED;
         break;
     default:
         return -1;
@@ -1567,10 +1567,10 @@ int obj_unlock(Object* object)
 
     switch (PID_TYPE(object->pid)) {
     case OBJ_TYPE_ITEM:
-        object->data.flags &= ~OBJ_LOCKED;
+        object->data.flags &= ~CONTAINER_FLAG_LOCKED;
         return 0;
     case OBJ_TYPE_SCENERY:
-        object->data.scenery.door.openFlags &= ~OBJ_LOCKED;
+        object->data.scenery.door.openFlags &= ~DOOR_FLAG_LOCKED;
         return 0;
     }
 
@@ -1680,11 +1680,11 @@ bool obj_lock_is_jammed(Object* obj)
     }
 
     if (PID_TYPE(obj->pid) == OBJ_TYPE_SCENERY) {
-        if ((obj->data.scenery.door.openFlags & OBJ_JAMMED) != 0) {
+        if ((obj->data.scenery.door.openFlags & DOOR_FLAG_JAMMED) != 0) {
             return true;
         }
     } else {
-        if ((obj->data.flags & OBJ_JAMMED) != 0) {
+        if ((obj->data.flags & CONTAINER_FLAG_JAMMED) != 0) {
             return true;
         }
     }
@@ -1705,7 +1705,7 @@ int obj_jam_lock(Object* obj)
         data->flags |= CONTAINER_FLAG_JAMMED;
         break;
     case OBJ_TYPE_SCENERY:
-        data->scenery.door.openFlags |= DOOR_FLAG_JAMMGED;
+        data->scenery.door.openFlags |= DOOR_FLAG_JAMMED;
         break;
     }
 
@@ -1725,7 +1725,7 @@ int obj_unjam_lock(Object* obj)
         data->flags &= ~CONTAINER_FLAG_JAMMED;
         break;
     case OBJ_TYPE_SCENERY:
-        data->scenery.door.openFlags &= ~DOOR_FLAG_JAMMGED;
+        data->scenery.door.openFlags &= ~DOOR_FLAG_JAMMED;
         break;
     }
 
