@@ -759,7 +759,7 @@ static void scr_close_elevator_doors()
         if (PID_TYPE(pid) == OBJ_TYPE_SCENERY
             && (pid == PROTO_ID_BROTHERHOOD_DOOR || pid == PROTO_ID_ELEVATOR_DOOR || pid == PROTO_ID_ELEVATOR_DOOR_ALT)
             && tile_dist(elevatorDoors->tile, obj_dude->tile) <= 4) {
-                break;
+            break;
         }
 
         elevatorDoors = obj_find_next_at();
@@ -769,7 +769,7 @@ static void scr_close_elevator_doors()
         obj_set_frame(elevatorDoors, 0, NULL);
         obj_move_to_tile(elevatorDoors, elevatorDoors->tile, elevatorDoors->elevation, NULL);
         elevatorDoors->flags &= ~OBJECT_OPEN_DOOR;
-        elevatorDoors->data.scenery.door.openFlags &= ~0x01;
+        elevatorDoors->data.scenery.door.openFlags &= ~DOOR_FLAG_OPEN;
         obj_rebuild_all_light();
     } else {
         debug_printf("\nWarning: Elevator: Couldn't find old elevator doors!");
