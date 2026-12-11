@@ -80,10 +80,13 @@ static void script_chk_timed_events();
 static int scr_build_lookup_table(Script* scr);
 static int scr_index_to_name(int scriptIndex, char* name, size_t size);
 static int scr_header_load();
+static void scr_close_elevator_doors();
+static int scr_handle_elevator_request(bool closeDoorsBeforeMapTransition);
 static int scr_write_ScriptSubNode(Script* scr, DB_FILE* stream);
 static int scr_write_ScriptNode(ScriptListExtent* scriptExtent, DB_FILE* stream);
 static int scr_read_ScriptSubNode(Script* scr, DB_FILE* stream);
 static int scr_read_ScriptNode(ScriptListExtent* scriptExtent, DB_FILE* stream);
+static void scr_clear_RuntimeState(ScriptListExtent* scriptExtent);
 static int scr_new_id(int scriptType);
 static void scrExecMapProcScripts(int a1);
 
@@ -748,6 +751,72 @@ int scripts_clear_combat_requests(Script* script)
     return 0;
 }
 
+static void scr_close_elevator_doors()
+{
+    Object* elevatorDoors = obj_find_first_at(obj_dude->elevation);
+    while (elevatorDoors != NULL) {
+        int pid = elevatorDoors->pid;
+        if (PID_TYPE(pid) == OBJ_TYPE_SCENERY
+            && (pid == PROTO_ID_BROTHERHOOD_DOOR || pid == PROTO_ID_ELEVATOR_DOOR || pid == PROTO_ID_ELEVATOR_DOOR_ALT)
+            && tile_dist(elevatorDoors->tile, obj_dude->tile) <= 4) {
+                break;
+        }
+
+        elevatorDoors = obj_find_next_at();
+    }
+
+    if (elevatorDoors != NULL) {
+        obj_set_frame(elevatorDoors, 0, NULL);
+        obj_move_to_tile(elevatorDoors, elevatorDoors->tile, elevatorDoors->elevation, NULL);
+        elevatorDoors->flags &= ~OBJECT_OPEN_DOOR;
+        elevatorDoors->data.scenery.door.openFlags &= ~0x01;
+        obj_rebuild_all_light();
+    } else {
+        debug_printf("\nWarning: Elevator: Couldn't find old elevator doors!");
+    }
+}
+
+static int scr_handle_elevator_request(bool closeDoorsBeforeMapTransition)
+{
+    int map = map_data.index;
+    int elevation = map_elevation;
+    int tile = -1;
+
+    if (elevator_select(scriptState.elevatorType, &map, &elevation, &tile) == -1) {
+        return -1;
+    }
+
+    automap_pip_save();
+
+    if (map == map_data.index) {
+        if (elevation == map_elevation) {
+            scr_close_elevator_doors();
+        }
+
+        register_clear(obj_dude);
+        obj_set_rotation(obj_dude, ROTATION_SE, 0);
+        obj_attempt_placement(obj_dude, tile, elevation, 0);
+
+        return 0;
+    }
+
+    if (closeDoorsBeforeMapTransition) {
+        scr_close_elevator_doors();
+    }
+
+    MapTransition transition;
+    memset(&transition, 0, sizeof(transition));
+
+    transition.map = map;
+    transition.elevation = elevation;
+    transition.tile = tile;
+    transition.rotation = ROTATION_SE;
+
+    map_leave_map(&transition);
+
+    return 0;
+}
+
 // 0x492250
 int scripts_check_state()
 {
@@ -787,79 +856,8 @@ int scripts_check_state()
     }
 
     if ((scriptState.requests & SCRIPT_REQUEST_ELEVATOR) != 0) {
-        int map = map_data.index;
-        int elevation = map_elevation;
-        int tile = -1;
-
         scriptState.requests &= ~SCRIPT_REQUEST_ELEVATOR;
-
-        if (elevator_select(scriptState.elevatorType, &map, &elevation, &tile) != -1) {
-            automap_pip_save();
-
-            if (map == map_data.index) {
-                if (elevation == map_elevation) {
-                    register_clear(obj_dude);
-                    obj_set_rotation(obj_dude, ROTATION_SE, 0);
-                    obj_attempt_placement(obj_dude, tile, elevation, 0);
-                } else {
-                    Object* elevatorDoors = obj_find_first_at(obj_dude->elevation);
-                    while (elevatorDoors != NULL) {
-                        int pid = elevatorDoors->pid;
-                        if (PID_TYPE(pid) == OBJ_TYPE_SCENERY
-                            && (pid == PROTO_ID_BROTHERHOOD_DOOR || pid == PROTO_ID_ELEVATOR_DOOR || pid == PROTO_ID_ELEVATOR_DOOR_ALT)
-                            && tile_dist(elevatorDoors->tile, obj_dude->tile) <= 4) {
-                            break;
-                        }
-                        elevatorDoors = obj_find_next_at();
-                    }
-
-                    register_clear(obj_dude);
-                    obj_set_rotation(obj_dude, ROTATION_SE, 0);
-                    obj_attempt_placement(obj_dude, tile, elevation, 0);
-
-                    if (elevatorDoors != NULL) {
-                        obj_set_frame(elevatorDoors, 0, NULL);
-                        obj_move_to_tile(elevatorDoors, elevatorDoors->tile, elevatorDoors->elevation, NULL);
-                        elevatorDoors->flags &= ~OBJECT_OPEN_DOOR;
-                        elevatorDoors->data.scenery.door.openFlags &= ~0x01;
-                        obj_rebuild_all_light();
-                    } else {
-                        debug_printf("\nWarning: Elevator: Couldn't find old elevator doors!");
-                    }
-                }
-            } else {
-                Object* elevatorDoors = obj_find_first_at(obj_dude->elevation);
-                while (elevatorDoors != NULL) {
-                    int pid = elevatorDoors->pid;
-                    if (PID_TYPE(pid) == OBJ_TYPE_SCENERY
-                        && (pid == PROTO_ID_BROTHERHOOD_DOOR || pid == PROTO_ID_ELEVATOR_DOOR || pid == PROTO_ID_ELEVATOR_DOOR_ALT)
-                        && tile_dist(elevatorDoors->tile, obj_dude->tile) <= 4) {
-                        break;
-                    }
-                    elevatorDoors = obj_find_next_at();
-                }
-
-                if (elevatorDoors != NULL) {
-                    obj_set_frame(elevatorDoors, 0, NULL);
-                    obj_move_to_tile(elevatorDoors, elevatorDoors->tile, elevatorDoors->elevation, NULL);
-                    elevatorDoors->flags &= ~OBJECT_OPEN_DOOR;
-                    elevatorDoors->data.scenery.door.openFlags &= ~0x01;
-                    obj_rebuild_all_light();
-                } else {
-                    debug_printf("\nWarning: Elevator: Couldn't find old elevator doors!");
-                }
-
-                MapTransition transition;
-                memset(&transition, 0, sizeof(transition));
-
-                transition.map = map;
-                transition.elevation = elevation;
-                transition.tile = tile;
-                transition.rotation = ROTATION_SE;
-
-                map_leave_map(&transition);
-            }
-        }
+        scr_handle_elevator_request(true);
     }
 
     if ((scriptState.requests & SCRIPT_REQUEST_EXPLOSION) != 0) {
@@ -894,56 +892,8 @@ int scripts_check_state()
 int scripts_check_state_in_combat()
 {
     if ((scriptState.requests & SCRIPT_REQUEST_ELEVATOR) != 0) {
-        int map = map_data.index;
-        int elevation = map_elevation;
-        int tile = -1;
-
-        if (elevator_select(scriptState.elevatorType, &map, &elevation, &tile) != -1) {
-            automap_pip_save();
-
-            if (map == map_data.index) {
-                if (elevation == map_elevation) {
-                    register_clear(obj_dude);
-                    obj_set_rotation(obj_dude, ROTATION_SE, 0);
-                    obj_attempt_placement(obj_dude, tile, elevation, 0);
-                } else {
-                    Object* elevatorDoors = obj_find_first_at(obj_dude->elevation);
-                    while (elevatorDoors != NULL) {
-                        int pid = elevatorDoors->pid;
-                        if (PID_TYPE(pid) == OBJ_TYPE_SCENERY
-                            && (pid == PROTO_ID_BROTHERHOOD_DOOR || pid == PROTO_ID_ELEVATOR_DOOR || pid == PROTO_ID_ELEVATOR_DOOR_ALT)
-                            && tile_dist(elevatorDoors->tile, obj_dude->tile) <= 4) {
-                            break;
-                        }
-                        elevatorDoors = obj_find_next_at();
-                    }
-
-                    register_clear(obj_dude);
-                    obj_set_rotation(obj_dude, ROTATION_SE, 0);
-                    obj_attempt_placement(obj_dude, tile, elevation, 0);
-
-                    if (elevatorDoors != NULL) {
-                        obj_set_frame(elevatorDoors, 0, NULL);
-                        obj_move_to_tile(elevatorDoors, elevatorDoors->tile, elevatorDoors->elevation, NULL);
-                        elevatorDoors->flags &= ~OBJECT_OPEN_DOOR;
-                        elevatorDoors->data.scenery.door.openFlags &= ~0x01;
-                        obj_rebuild_all_light();
-                    } else {
-                        debug_printf("\nWarning: Elevator: Couldn't find old elevator doors!");
-                    }
-                }
-            } else {
-                MapTransition transition;
-                memset(&transition, 0, sizeof(transition));
-
-                transition.map = map;
-                transition.elevation = elevation;
-                transition.tile = tile;
-                transition.rotation = ROTATION_SE;
-
-                map_leave_map(&transition);
-            }
-        }
+        // Do not close elevator doors before map transition.
+        scr_handle_elevator_request(false);
     }
 
     if ((scriptState.requests & SCRIPT_REQUEST_LOOTING) != 0) {
@@ -1826,6 +1776,18 @@ static int scr_read_ScriptNode(ScriptListExtent* scriptExtent, DB_FILE* stream)
     return 0;
 }
 
+static void scr_clear_RuntimeState(ScriptListExtent* scriptExtent)
+{
+    for (int scriptIndex = 0; scriptIndex < scriptExtent->length; scriptIndex++) {
+        Script* script = &(scriptExtent->scripts[scriptIndex]);
+        script->owner = NULL;
+        script->source = NULL;
+        script->target = NULL;
+        script->program = NULL;
+        script->scr_flags &= ~SCRIPT_FLAG_LOADED;
+    }
+}
+
 // 0x493DF4
 int scr_load(DB_FILE* stream)
 {
@@ -1855,14 +1817,7 @@ int scr_load(DB_FILE* stream)
                 return -1;
             }
 
-            for (int scriptIndex = 0; scriptIndex < extent->length; scriptIndex++) {
-                Script* script = &(extent->scripts[scriptIndex]);
-                script->owner = NULL;
-                script->source = NULL;
-                script->target = NULL;
-                script->program = NULL;
-                script->scr_flags &= ~SCRIPT_FLAG_LOADED;
-            }
+            scr_clear_RuntimeState(extent);
 
             extent->next = NULL;
 
@@ -1877,17 +1832,9 @@ int scr_load(DB_FILE* stream)
                     return -1;
                 }
 
-                for (int scriptIndex = 0; scriptIndex < extent->length; scriptIndex++) {
-                    Script* script = &(extent->scripts[scriptIndex]);
-                    script->owner = NULL;
-                    script->source = NULL;
-                    script->target = NULL;
-                    script->program = NULL;
-                    script->scr_flags &= ~SCRIPT_FLAG_LOADED;
-                }
+                scr_clear_RuntimeState(extent);
 
                 prevExtent->next = extent;
-
                 extent->next = NULL;
                 prevExtent = extent;
             }
