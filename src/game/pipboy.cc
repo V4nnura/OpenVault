@@ -180,8 +180,8 @@ static void EndPipboy();
 static void pip_days_left(int days);
 static void pip_num(int value, int digits, int x, int y);
 static void pip_date();
-static void pip_print(const char* text, int a2, int a3);
-static void pip_back(int a1);
+static void pip_print(const char* text, int flags, int color);
+static void pip_back(int color);
 static void PipStatus(int a1);
 static void ListStatLines(int a1);
 static void ShowHoloDisk();
@@ -2047,15 +2047,14 @@ static bool TimedRest(int hours, int minutes, int duration)
 
     if (duration == 0) {
         int hoursInMinutes = hours * 60;
-        double v1 = (double)hoursInMinutes + (double)minutes;
-        double v2 = v1 * (1.0 / 1440.0) * 3.5 + 0.25;
-        double v3 = (double)minutes / v1 * v2;
+        double totalRestMinutes = (double)hoursInMinutes + (double)minutes;
+        double totalRestAnimationDuration = totalRestMinutes * (1.0 / 1440.0) * 3.5 + 0.25;
+        double minuteRestAnimationDuration = (double)minutes / totalRestMinutes * totalRestAnimationDuration;
         if (minutes != 0) {
             unsigned int gameTime = game_time();
 
-            double v4 = v3 * 20.0;
-            int v5 = 0;
-            for (int v5 = 0; v5 < (int)v4; v5++) {
+            double minuteRestIterations = minuteRestAnimationDuration * 20.0;
+            for (int iteration = 0; iteration < (int)minuteRestIterations; iteration++) {
                 sharedFpsLimiter.mark();
 
                 if (rc) {
@@ -2064,9 +2063,9 @@ static bool TimedRest(int hours, int minutes, int duration)
 
                 unsigned int start = get_time();
 
-                unsigned int v6 = (unsigned int)((double)v5 / v4 * ((double)minutes * 600.0) + (double)gameTime);
+                unsigned int projectedGameTime = (unsigned int)((double)iteration / minuteRestIterations * ((double)minutes * 600.0) + (double)gameTime);
                 unsigned int nextEventTime = queue_next_time();
-                if (v6 >= nextEventTime) {
+                if (projectedGameTime >= nextEventTime) {
                     set_game_time(nextEventTime + 1);
                     if (queue_process()) {
                         rc = true;
@@ -2081,7 +2080,7 @@ static bool TimedRest(int hours, int minutes, int duration)
                 }
 
                 if (!rc) {
-                    set_game_time(v6);
+                    set_game_time(projectedGameTime);
                     if (get_input() == KEY_ESCAPE || game_user_wants_to_quit != 0) {
                         rc = true;
                     }
@@ -2117,9 +2116,9 @@ static bool TimedRest(int hours, int minutes, int duration)
 
         if (hours != 0 && !rc) {
             unsigned int gameTime = game_time();
-            double v7 = (v2 - v3) * 20.0;
+            double hourRestIterations = (totalRestAnimationDuration - minuteRestAnimationDuration) * 20.0;
 
-            for (int hour = 0; hour < (int)v7; hour++) {
+            for (int hour = 0; hour < (int)hourRestIterations; hour++) {
                 sharedFpsLimiter.mark();
 
                 if (rc) {
@@ -2132,9 +2131,9 @@ static bool TimedRest(int hours, int minutes, int duration)
                     rc = true;
                 }
 
-                unsigned int v8 = (unsigned int)((double)hour / v7 * (hours * GAME_TIME_TICKS_PER_HOUR) + gameTime);
+                unsigned int projectedGameTime = (unsigned int)((double)hour / hourRestIterations * (hours * GAME_TIME_TICKS_PER_HOUR) + gameTime);
                 unsigned int nextEventTime = queue_next_time();
-                if (!rc && v8 >= nextEventTime) {
+                if (!rc && projectedGameTime >= nextEventTime) {
                     set_game_time(nextEventTime + 1);
 
                     if (queue_process()) {
@@ -2150,9 +2149,9 @@ static bool TimedRest(int hours, int minutes, int duration)
                 }
 
                 if (!rc) {
-                    set_game_time(v8);
+                    set_game_time(projectedGameTime);
 
-                    int healthToAdd = (int)((double)hoursInMinutes / v7);
+                    int healthToAdd = (int)((double)hoursInMinutes / hourRestIterations);
                     if (Check4Health(healthToAdd)) {
                         // NOTE: Uninline.
                         AddHealth();
@@ -2200,9 +2199,9 @@ static bool TimedRest(int hours, int minutes, int duration)
                 }
             }
 
-            // Second pass - attempt to heal delayed damage to dude (via poison
-            // or radiation), and remaining party members. This process is
-            // performed in 3 hour increments.
+            // Second pass - attempt to heal delayed damage to dude (via
+            // poison or radiation), and remaining party members. This
+            // process is performed in 3 hour increments.
             currentHp = critter_get_hits(obj_dude);
             maxHp = stat_level(obj_dude, STAT_MAXIMUM_HIT_POINTS);
             hpToHeal = maxHp - currentHp;
