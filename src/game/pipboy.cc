@@ -88,14 +88,14 @@ typedef enum Holiday {
 
 // Options used to render Pipboy texts.
 typedef enum PipboyTextOptions {
-    // Specifies that text should be rendered in the center of the Pipboy
-    // monitor.
+    // Specifies that text should be rendered
+    // in the center of the Pipboy monitor.
     //
     // This option is mutually exclusive with other alignment options.
     PIPBOY_TEXT_ALIGNMENT_CENTER = 0x02,
 
-    // Specifies that text should be rendered in the beginning of the right
-    // column in two-column layout.
+    // Specifies that text should be rendered in the beginning
+    // of the right column in two-column layout.
     //
     // This option is mutually exclusive with other alignment options.
     PIPBOY_TEXT_ALIGNMENT_RIGHT_COLUMN = 0x04,
@@ -105,8 +105,8 @@ typedef enum PipboyTextOptions {
     // This option is mutually exclusive with other alignment options.
     PIPBOY_TEXT_ALIGNMENT_LEFT_COLUMN_CENTER = 0x10,
 
-    // Specifies that text should be rendered in the center of the right
-    // column.
+    // Specifies that text should be rendered
+    // in the center of the right column.
     //
     // This option is mutually exclusive with other alignment options.
     PIPBOY_TEXT_ALIGNMENT_RIGHT_COLUMN_CENTER = 0x20,
@@ -253,8 +253,8 @@ static const short holodisks[HOLODISK_COUNT] = {
 // 0x507224
 static bool bk_enable = false;
 
-// NOTE: Quest location indexes match town, I'm not sure if that was intentional
-// or just a coincedence.
+// NOTE: Quest location indexes match town, I'm not sure
+// if that was intentional or just a coincedence.
 //
 // 0x507228
 static short sthreads[QUEST_LOCATION_COUNT][QUEST_PER_LOCATION_COUNT] = {
@@ -566,7 +566,9 @@ int pipboy(int intent)
             }
         }
 
-        if (keyCode == KEY_CTRL_Q || keyCode == KEY_CTRL_X || keyCode == KEY_F10) {
+        if (keyCode == KEY_CTRL_Q
+            || keyCode == KEY_CTRL_X
+            || keyCode == KEY_F10) {
             game_quit_with_confirm();
             break;
         }
@@ -2048,12 +2050,12 @@ static bool TimedRest(int hours, int minutes, int duration)
     if (duration == 0) {
         int hoursInMinutes = hours * 60;
         double totalRestMinutes = (double)hoursInMinutes + (double)minutes;
-        double totalRestAnimationDuration = totalRestMinutes * (1.0 / 1440.0) * 3.5 + 0.25;
-        double minuteRestAnimationDuration = (double)minutes / totalRestMinutes * totalRestAnimationDuration;
+        double totalRestAnimDuration = totalRestMinutes * (1.0 / 1440.0) * 3.5 + 0.25;
+        double minuteRestAnimDuration = (double)minutes / totalRestMinutes * totalRestAnimDuration;
         if (minutes != 0) {
             unsigned int gameTime = game_time();
 
-            double minuteRestIterations = minuteRestAnimationDuration * 20.0;
+            double minuteRestIterations = minuteRestAnimDuration * 20.0;
             for (int iteration = 0; iteration < (int)minuteRestIterations; iteration++) {
                 sharedFpsLimiter.mark();
 
@@ -2116,7 +2118,7 @@ static bool TimedRest(int hours, int minutes, int duration)
 
         if (hours != 0 && !rc) {
             unsigned int gameTime = game_time();
-            double hourRestIterations = (totalRestAnimationDuration - minuteRestAnimationDuration) * 20.0;
+            double hourRestIterations = (totalRestAnimDuration - minuteRestAnimDuration) * 20.0;
 
             for (int hour = 0; hour < (int)hourRestIterations; hour++) {
                 sharedFpsLimiter.mark();
@@ -2340,8 +2342,8 @@ static int ScreenSaver()
 
         double random = roll_random(0, PIPBOY_RAND_MAX);
 
-        // TODO: Figure out what this constant means. Probably somehow related
-        // to PIPBOY_RAND_MAX.
+        // TODO: Figure out what this constant means. Probably
+        // somehow related to PIPBOY_RAND_MAX.
         if (random < 3047.3311) {
             int index = 0;
             for (; index < PIPBOY_BOMB_COUNT; index += 1) {
