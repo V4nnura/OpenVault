@@ -1446,10 +1446,10 @@ int soundSetPosition(Sound* sound, int pos)
 
         audioEngineSoundBufferSetCurrentPosition(sound->soundBuffer, section * sound->dataSize + pos % sound->dataSize);
 
-        sound->io.seek(sound->io.fd, section * sound->dataSize, SEEK_SET);
+        sound->io.seek(sound->io.fd, static_cast<long>(section) * sound->dataSize, SEEK_SET);
         int bytes_read = sound->io.read(sound->io.fd, sound->data, sound->dataSize);
         if (bytes_read < sound->dataSize) {
-            if (sound->type & 0x02) {
+            if ((sound->type & SOUND_TYPE_STREAMING) != 0) {
                 sound->io.seek(sound->io.fd, 0, SEEK_SET);
                 sound->io.read(sound->io.fd, sound->data + bytes_read, sound->dataSize - bytes_read);
             } else {
