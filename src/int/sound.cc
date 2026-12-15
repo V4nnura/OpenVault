@@ -1532,7 +1532,7 @@ static void fadeSounds()
                     soundPause(ptr->sound);
                     soundVolume(ptr->sound, ptr->initialVolume);
                 } else {
-                    if (ptr->sound->type & 0x04) {
+                    if ((ptr->sound->type & SOUND_TYPE_FIRE_AND_FORGET) != 0) {
                         soundDelete(ptr->sound);
                     } else {
                         soundStop(ptr->sound);
