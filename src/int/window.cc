@@ -89,7 +89,7 @@ static void doButtonRelease(int btn, int keyCode);
 static void doRightButtonPress(int btn, int keyCode);
 static void doRightButtonProc(int btn, int mouseEvent);
 static void doRightButtonRelease(int btn, int keyCode);
-static void setButtonGFX(int width, int height, unsigned char* normal, unsigned char* pressed, unsigned char* a5);
+static void setButtonGFX(int width, int height, unsigned char* normal, unsigned char* pressed);
 static void redrawButton(ManagedButton* button);
 static void windowRemoveProgramReferences(Program* program);
 
@@ -253,7 +253,7 @@ bool windowCheckRegion(int windowIndex, int mouseX, int mouseY, int mouseEvent)
     bool rc = checkRegion(windowIndex, mouseX, mouseY, mouseEvent);
 
     ManagedWindow* managedWindow = &(windows[windowIndex]);
-    int v1 = managedWindow->regionsVersion;
+    int prevVersion = managedWindow->regionsVersion;
 
     for (int index = 0; index < managedWindow->regionsLength; index++) {
         Region* region = managedWindow->regions[index];
@@ -264,21 +264,21 @@ bool windowCheckRegion(int windowIndex, int mouseX, int mouseY, int mouseEvent)
 
                 if (region->mouseEventCallback != NULL) {
                     region->mouseEventCallback(region, region->mouseEventCallbackUserData, 2);
-                    if (v1 != managedWindow->regionsVersion) {
+                    if (prevVersion != managedWindow->regionsVersion) {
                         return true;
                     }
                 }
 
                 if (region->rightMouseEventCallback != NULL) {
                     region->rightMouseEventCallback(region, region->rightMouseEventCallbackUserData, 2);
-                    if (v1 != managedWindow->regionsVersion) {
+                    if (prevVersion != managedWindow->regionsVersion) {
                         return true;
                     }
                 }
 
                 if (region->program != NULL && region->procs[2] != 0) {
                     executeProc(region->program, region->procs[2]);
-                    if (v1 != managedWindow->regionsVersion) {
+                    if (prevVersion != managedWindow->regionsVersion) {
                         return true;
                     }
                 }
@@ -334,7 +334,7 @@ static bool checkAllRegions()
         if (managedWindow->window != -1 && managedWindow->window == win) {
             if (lastWin != -1 && lastWin != windowIndex && windows[lastWin].window != -1) {
                 ManagedWindow* managedWindow = &(windows[lastWin]);
-                int v1 = managedWindow->regionsVersion;
+                int prevVersion = managedWindow->regionsVersion;
 
                 for (int regionIndex = 0; regionIndex < managedWindow->regionsLength; regionIndex++) {
                     Region* region = managedWindow->regions[regionIndex];
@@ -342,21 +342,21 @@ static bool checkAllRegions()
                         region->rightProcs[3] = 0;
                         if (region->mouseEventCallback != NULL) {
                             region->mouseEventCallback(region, region->mouseEventCallbackUserData, 3);
-                            if (v1 != managedWindow->regionsVersion) {
+                            if (prevVersion != managedWindow->regionsVersion) {
                                 return true;
                             }
                         }
 
                         if (region->rightMouseEventCallback != NULL) {
                             region->rightMouseEventCallback(region, region->rightMouseEventCallbackUserData, 3);
-                            if (v1 != managedWindow->regionsVersion) {
+                            if (prevVersion != managedWindow->regionsVersion) {
                                 return true;
                             }
                         }
 
                         if (region->program != NULL && region->procs[3] != 0) {
                             executeProc(region->program, region->procs[3]);
-                            if (v1 != managedWindow->regionsVersion) {
+                            if (prevVersion != managedWindow->regionsVersion) {
                                 return 1;
                             }
                         }
@@ -397,43 +397,43 @@ void windowAddInputFunc(WindowInputHandler* handler)
 }
 
 // 0x4A3810
-static void doRegionRightFunc(Region* region, int a2)
+static void doRegionRightFunc(Region* region, int mouseEvent)
 {
-    int v1 = windows[currentWindow].regionsVersion;
+    int prevVersion = windows[currentWindow].regionsVersion;
     if (region->rightMouseEventCallback != NULL) {
-        region->rightMouseEventCallback(region, region->rightMouseEventCallbackUserData, a2);
-        if (v1 != windows[currentWindow].regionsVersion) {
+        region->rightMouseEventCallback(region, region->rightMouseEventCallbackUserData, mouseEvent);
+        if (prevVersion != windows[currentWindow].regionsVersion) {
             return;
         }
     }
 
-    if (a2 < 4) {
-        if (region->program != NULL && region->rightProcs[a2] != 0) {
-            executeProc(region->program, region->rightProcs[a2]);
+    if (mouseEvent < 4) {
+        if (region->program != NULL && region->rightProcs[mouseEvent] != 0) {
+            executeProc(region->program, region->rightProcs[mouseEvent]);
         }
     }
 }
 
 // 0x4A3890
-static void doRegionFunc(Region* region, int a2)
+static void doRegionFunc(Region* region, int mouseEvent)
 {
-    int v1 = windows[currentWindow].regionsVersion;
+    int prevVersion = windows[currentWindow].regionsVersion;
     if (region->mouseEventCallback != NULL) {
-        region->mouseEventCallback(region, region->mouseEventCallbackUserData, a2);
-        if (v1 != windows[currentWindow].regionsVersion) {
+        region->mouseEventCallback(region, region->mouseEventCallbackUserData, mouseEvent);
+        if (prevVersion != windows[currentWindow].regionsVersion) {
             return;
         }
     }
 
-    if (a2 < 4) {
-        if (region->program != NULL && region->procs[a2] != 0) {
-            executeProc(region->program, region->procs[a2]);
+    if (mouseEvent < 4) {
+        if (region->program != NULL && region->procs[mouseEvent] != 0) {
+            executeProc(region->program, region->procs[mouseEvent]);
         }
     }
 }
 
 // 0x4A3910
-bool windowActivateRegion(const char* regionName, int a2)
+bool windowActivateRegion(const char* regionName, int mouseEvent)
 {
     if (currentWindow == -1) {
         return false;
@@ -441,11 +441,11 @@ bool windowActivateRegion(const char* regionName, int a2)
 
     ManagedWindow* managedWindow = &(windows[currentWindow]);
 
-    if (a2 <= 4) {
+    if (mouseEvent <= 4) {
         for (int index = 0; index < managedWindow->regionsLength; index++) {
             Region* region = managedWindow->regions[index];
             if (compat_stricmp(regionGetName(region), regionName) == 0) {
-                doRegionFunc(region, a2);
+                doRegionFunc(region, mouseEvent);
                 return true;
             }
         }
@@ -453,7 +453,7 @@ bool windowActivateRegion(const char* regionName, int a2)
         for (int index = 0; index < managedWindow->regionsLength; index++) {
             Region* region = managedWindow->regions[index];
             if (compat_stricmp(regionGetName(region), regionName) == 0) {
-                doRegionRightFunc(region, a2 - 5);
+                doRegionRightFunc(region, mouseEvent - 5);
                 return true;
             }
         }
@@ -469,12 +469,10 @@ int getInput()
     static int said_quit = 1;
 
     int keyCode = get_input();
-    switch (keyCode) {
-    case KEY_CTRL_Q:
-    case KEY_CTRL_X:
-    case KEY_F10:
+    if (keyCode == KEY_CTRL_Q
+        || keyCode == KEY_CTRL_X
+        || keyCode == KEY_F10) {
         game_quit_with_confirm();
-        break;
     }
 
     if (game_user_wants_to_quit != 0) {
@@ -598,8 +596,10 @@ static void doRightButtonRelease(int btn, int keyCode)
     doRightButtonProc(btn, MANAGED_BUTTON_RIGHT_MOUSE_EVENT_BUTTON_UP);
 }
 
+// Note: This used to have a third buffer parameter, but it was never used.
+//
 // 0x4A3C40
-static void setButtonGFX(int width, int height, unsigned char* normal, unsigned char* pressed, unsigned char* a5)
+static void setButtonGFX(int width, int height, unsigned char* normal, unsigned char* pressed)
 {
     if (normal != NULL) {
         buf_fill(normal, width, height, width, colorTable[0]);
@@ -621,21 +621,6 @@ static void setButtonGFX(int width, int height, unsigned char* normal, unsigned 
         buf_fill(pressed + width + 1, width - 2, height - 2, width, intensityColorTable[colorTable[32767]][89]);
         draw_line(pressed, width, 1, 1, width - 2, 1, colorTable[32767] + 44);
         draw_line(pressed, width, 1, 1, 1, height - 2, colorTable[32767] + 44);
-    }
-
-    if (a5 != NULL) {
-        buf_fill(a5, width, height, width, colorTable[0]);
-        buf_fill(a5 + width + 1, width - 2, height - 2, width, intensityColorTable[colorTable[32767]][89]);
-        draw_line(a5, width, 1, 1, width - 2, 1, colorTable[32767]);
-        draw_line(a5, width, 2, 2, width - 3, 2, colorTable[32767]);
-        draw_line(a5, width, 1, height - 2, width - 2, height - 2, intensityColorTable[colorTable[32767]][44]);
-        draw_line(a5, width, 2, height - 3, width - 3, height - 3, intensityColorTable[colorTable[32767]][44]);
-        draw_line(a5, width, width - 2, 1, width - 3, 2, intensityColorTable[colorTable[32767]][89]);
-        draw_line(a5, width, 1, 2, 1, height - 3, colorTable[32767]);
-        draw_line(a5, width, 2, 3, 2, height - 4, colorTable[32767]);
-        draw_line(a5, width, width - 2, 2, width - 2, height - 3, intensityColorTable[colorTable[32767]][44]);
-        draw_line(a5, width, width - 3, 3, width - 3, height - 4, intensityColorTable[colorTable[32767]][44]);
-        draw_line(a5, width, 1, height - 2, 2, height - 3, intensityColorTable[colorTable[32767]][89]);
     }
 }
 
@@ -1247,14 +1232,14 @@ void windowWrapLine(int win, char* string, int width, int height, int x, int y, 
 }
 
 // 0x4A5434
-bool windowPrintRect(char* string, int a2, int textAlignment)
+bool windowPrintRect(char* string, int wrapWidth, int textAlignment)
 {
     if (currentWindow == -1) {
         return false;
     }
 
     ManagedWindow* managedWindow = &(windows[currentWindow]);
-    int width = (int)(a2 * managedWindow->scaleX);
+    int width = (int)(wrapWidth * managedWindow->scaleX);
     int height = win_height(managedWindow->window);
     int x = managedWindow->cursorX;
     int y = managedWindow->cursorY;
@@ -1299,12 +1284,12 @@ bool windowPrint(char* string, int width, int x, int y, int color)
 }
 
 // 0x4A55EC
-int windowPrintFont(char* string, int a2, int x, int y, int a5, int font)
+int windowPrintFont(char* string, int width, int x, int y, int color, int font)
 {
     int oldFont = text_curr();
     text_font(font);
 
-    windowPrint(string, a2, x, y, a5);
+    windowPrint(string, width, x, y, color);
 
     text_font(oldFont);
 
@@ -1660,7 +1645,7 @@ void windowClose()
 // 0x4A6054
 bool windowDeleteButton(const char* buttonName)
 {
-    if (currentWindow != -1) {
+    if (currentWindow == -1) {
         return false;
     }
 
@@ -1790,7 +1775,7 @@ int windowGetButtonID(const char* buttonName)
 // 0x4A6434
 bool windowSetButtonFlag(const char* buttonName, int value)
 {
-    if (currentWindow != -1) {
+    if (currentWindow == -1) {
         return false;
     }
 
@@ -1895,7 +1880,7 @@ bool windowAddButton(const char* buttonName, int x, int y, int width, int height
         memset(normal, 0, width * height);
         memset(pressed, 0, width * height);
     } else {
-        setButtonGFX(width, height, normal, pressed, NULL);
+        setButtonGFX(width, height, normal, pressed);
     }
 
     managedButton->btn = win_register_button(
@@ -1939,8 +1924,7 @@ bool windowAddButtonGfx(const char* buttonName, char* pressedFileName, char* nor
     for (int index = 0; index < managedWindow->buttonsLength; index++) {
         ManagedButton* managedButton = &(managedWindow->buttons[index]);
         if (compat_stricmp(managedButton->name, buttonName) == 0) {
-            int width;
-            int height;
+            int width, height;
 
             if (pressedFileName != NULL) {
                 unsigned char* pressed = loadDataFile(pressedFileName, &width, &height);
@@ -1959,6 +1943,7 @@ bool windowAddButtonGfx(const char* buttonName, char* pressedFileName, char* nor
             }
 
             if (hoverFileName != NULL) {
+                // TODO: This almost certainly should be hoverFileName.
                 unsigned char* hover = loadDataFile(normalFileName, &width, &height);
                 if (hover != NULL) {
                     if (managedButton->hover == NULL) {
@@ -2085,7 +2070,7 @@ bool windowAddButtonProc(const char* buttonName, Program* program, int mouseEnte
 // 0x4A6CB4
 bool windowAddButtonRightProc(const char* buttonName, Program* program, int rightMouseDownProc, int rightMouseUpProc)
 {
-    if (currentWindow != -1) {
+    if (currentWindow == -1) {
         return false;
     }
 
@@ -2110,7 +2095,7 @@ bool windowAddButtonRightProc(const char* buttonName, Program* program, int righ
 // 0x4A6D38
 bool windowAddButtonCfunc(const char* buttonName, ManagedButtonMouseEventCallback* callback, void* userData)
 {
-    if (currentWindow != -1) {
+    if (currentWindow == -1) {
         return false;
     }
 
@@ -2134,7 +2119,7 @@ bool windowAddButtonCfunc(const char* buttonName, ManagedButtonMouseEventCallbac
 // 0x4A6DB4
 bool windowAddButtonRightCfunc(const char* buttonName, ManagedButtonMouseEventCallback* callback, void* userData)
 {
-    if (currentWindow != -1) {
+    if (currentWindow == -1) {
         return false;
     }
 
@@ -2331,10 +2316,10 @@ bool windowFillRect(int x, int y, int width, int height, float r, float g, float
     return true;
 }
 
-// TODO: There is a value returned, not sure which one - could be either
-// currentRegionIndex or points array. For now it can be safely ignored since
-// the only caller of this function is op_addregion, which ignores the returned
-// value.
+// TODO: There is a value returned, not sure which one - could
+// be either currentRegionIndex or points array. For now it can
+// be safely ignored since the only caller of this function is
+// op_addregion, which ignores the returned value.
 //
 // 0x4A7320
 void windowEndRegion()
@@ -2702,12 +2687,12 @@ bool windowPlayMovie(char* filePath)
 }
 
 // 0x4A7D54
-bool windowPlayMovieRect(char* filePath, int a2, int a3, int a4, int a5)
+bool windowPlayMovieRect(char* filePath, int x, int y, int w, int h)
 {
     // NOTE: Uninline.
     int wid = windowGetGNWID();
 
-    if (movieRunRect(wid, filePath, a2, a3, a4, a5) != 0) {
+    if (movieRunRect(wid, filePath, x, y, w, h) != 0) {
         return false;
     }
 
