@@ -2862,10 +2862,13 @@ void fillBuf3x3(unsigned char* src, int srcWidth, int srcHeight, unsigned char* 
     int chunkWidth = srcWidth / 3;
     int chunkHeight = srcHeight / 3;
 
+    int x = 0;
+    int y = 0;
+
     // Middle Middle
     unsigned char* ptr = src + srcWidth * chunkHeight + chunkWidth;
-    for (int x = 0; x < destWidth; x += chunkWidth) {
-        for (int y = 0; y < destHeight; y += chunkHeight) {
+    for (; x < destWidth; x += chunkWidth) {
+        for (; y < destHeight; y += chunkHeight) {
             int middleWidth;
             if (x + chunkWidth >= destWidth) {
                 middleWidth = destWidth - x;
@@ -2886,7 +2889,7 @@ void fillBuf3x3(unsigned char* src, int srcWidth, int srcHeight, unsigned char* 
     }
 
     // Middle Column
-    for (int x = 0; x < destWidth; x += chunkWidth) {
+    for (; x < destWidth; x += chunkWidth) {
         // Top Middle
         int topMiddleX = chunkWidth + x;
         if (topMiddleX >= destWidth) {
@@ -2917,7 +2920,7 @@ void fillBuf3x3(unsigned char* src, int srcWidth, int srcHeight, unsigned char* 
     }
 
     // Middle Row
-    for (int y = 0; y < destHeight; y += chunkHeight) {
+    for (; y < destHeight; y += chunkHeight) {
         // Middle Left
         int middleLeftWidth = chunkWidth;
         if (middleLeftWidth >= destWidth) {
