@@ -1075,10 +1075,10 @@ int square_coord_roof(int squareTile, int* screenX, int* screenY, int elevation)
     *screenY = square_offy;
 
     const int colDelta = tileCol - square_x;
-    *screenX += 48 * v8;
-    *screenY -= 12 * v8;
+    *screenX += 48 * colDelta;
+    *screenY -= 12 * colDelta;
 
-    const int rowDelta = tileRow - _square_y;
+    const int rowDelta = tileRow - square_y;
     *screenX += 32 * rowDelta;
     *screenY += 24 * rowDelta - 96;
 
@@ -1964,7 +1964,7 @@ int tile_make_line(int from, int to, int* tiles, int tilesCapacity)
             }
 
             if (error >= 0) {
-                tileY += stepY;
+                scanY += stepY;
                 error -= doubledDeltaX;
             }
 
