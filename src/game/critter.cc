@@ -918,35 +918,22 @@ int pc_load_data(const char* path)
     Proto* proto;
     proto_ptr(obj_dude->pid, &proto);
 
-    if (critter_read_data(stream, &(proto->critter.data)) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
+    int rc = -1;
+    if (critter_read_data(stream, &(proto->critter.data)) == -1) goto done;
     db_fread(pc_name, DUDE_NAME_MAX_LENGTH, 1, stream);
-
-    if (skill_load(stream) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
-    if (trait_load(stream) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
-    if (db_freadInt(stream, &character_points) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
+    if (skill_load(stream) == -1) goto done;
+    if (trait_load(stream) == -1) goto done;
+    if (db_freadInt(stream, &character_points) == -1) goto done;
 
     proto->critter.data.baseStats[STAT_DAMAGE_RESISTANCE_EMP] = 100;
     proto->critter.data.bodyType = 0;
     proto->critter.data.experience = 0;
     proto->critter.data.killType = 0;
+    rc = 0;
 
+done:
     db_fclose(stream);
-    return 0;
+    return rc;
 }
 
 // 0x4286DC
@@ -991,30 +978,17 @@ int pc_save_data(const char* path)
     Proto* proto;
     proto_ptr(obj_dude->pid, &proto);
 
-    if (critter_write_data(stream, &(proto->critter.data)) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
+    int rc = -1;
+    if (critter_write_data(stream, &(proto->critter.data)) == -1) goto done;
     db_fwrite(pc_name, DUDE_NAME_MAX_LENGTH, 1, stream);
+    if (skill_save(stream) == -1) goto done;
+    if (trait_save(stream) == -1) goto done;
+    if (db_fwriteInt(stream, character_points) == -1) goto done;
+    rc = 0;
 
-    if (skill_save(stream) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
-    if (trait_save(stream) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
-    if (db_fwriteInt(stream, character_points) == -1) {
-        db_fclose(stream);
-        return -1;
-    }
-
+done:
     db_fclose(stream);
-    return 0;
+    return rc;
 }
 
 // 0x4288BC
