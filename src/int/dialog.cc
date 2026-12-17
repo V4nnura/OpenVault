@@ -12,8 +12,8 @@
 
 namespace fallout {
 
-typedef struct STRUCT_56DAE0_FIELD_4_FIELD_C {
-    char* field_0;
+struct DialogOption {
+    char* text;
     union {
         int proc;
         char* string;
@@ -21,30 +21,30 @@ typedef struct STRUCT_56DAE0_FIELD_4_FIELD_C {
     int kind;
     int field_C;
     int field_10;
-    int field_14;
-    short field_18;
-    short field_1A;
-} STRUCT_56DAE0_FIELD_4_FIELD_C;
+    int flags;
+    short font;
+    short drawFlags;
+};
 
-typedef struct STRUCT_56DAE0_FIELD_4 {
-    void* field_0;
-    char* field_4;
-    void* field_8;
-    STRUCT_56DAE0_FIELD_4_FIELD_C* field_C;
-    int field_10;
+struct DialogReply {
+    void* text;
+    char* label;
+    void* audio;
+    DialogOption* options;
+    int optionsCount;
     int field_14;
     int field_18; // probably font number
-} STRUCT_56DAE0_FIELD_4;
+};
 
-typedef struct STRUCT_56DAE0 {
-    Program* field_0;
-    STRUCT_56DAE0_FIELD_4* field_4;
-    int field_8;
-    int field_C;
-    int field_10;
+struct Dialog {
+    Program* program;
+    DialogReply* replies;
+    int repliesCount;
+    int currentReply;
+    int currentReplyIndex;
     int field_14;
     int field_18;
-} STRUCT_56DAE0;
+};
 
 typedef struct DialogWindowData {
     short flags;
@@ -70,10 +70,10 @@ typedef struct DialogScrollButtonData {
     char* field_18; // mask or disabled image file name
 } DialogScrollButtonData;
 
-static STRUCT_56DAE0_FIELD_4* getReply();
+static DialogReply* getReply();
 static void replyAddOption(const char* a1, const char* a2, int a3);
 static void replyAddOptionProc(const char* a1, int a2, int a3);
-static void optionFree(STRUCT_56DAE0_FIELD_4_FIELD_C* a1);
+static void optionFree(DialogOption* option);
 static void replyFree();
 static int endDialog();
 static void printLine(int win, char** strings, int strings_num, int a4, int a5, int a6, int a7, int a8, int a9);
@@ -164,83 +164,83 @@ static char* replyTitleDefault;
 static DialogScrollButtonData upButton;
 
 // 0x42F434
-static STRUCT_56DAE0_FIELD_4* getReply()
+DialogReply* getReply()
 {
-    STRUCT_56DAE0_FIELD_4* v0 = &(dialog[tods].field_4[dialog[tods].field_C]);
-    STRUCT_56DAE0_FIELD_4_FIELD_C* v1;
-    if (v0->field_C == NULL) {
-        v0->field_14 = 1;
-        v1 = (STRUCT_56DAE0_FIELD_4_FIELD_C*)mymalloc(sizeof(STRUCT_56DAE0_FIELD_4_FIELD_C), __FILE__, __LINE__); // "..\\int\\DIALOG.C", 789
+    DialogReply* reply = &(dialog[tods].replies[dialog[tods].currentReply]);
+    DialogOption* options;
+    if (reply->options == NULL) {
+        reply->field_14 = 1;
+        options = (DialogOption*)mymalloc(sizeof(DialogOption), __FILE__, __LINE__); // "..\\int\\DIALOG.C", 789
     } else {
-        v0->field_14++;
-        v1 = (STRUCT_56DAE0_FIELD_4_FIELD_C*)myrealloc(v0->field_C, sizeof(STRUCT_56DAE0_FIELD_4_FIELD_C) * v0->field_14, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 793
+        reply->field_14++;
+        options = (DialogOption*)myrealloc(reply->options, sizeof(DialogOption) * reply->field_14, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 793
     }
-    v0->field_C = v1;
+    reply->options = options;
 
-    return v0;
+    return reply;
 }
 
 // 0x42F4C0
 static void replyAddOption(const char* a1, const char* a2, int a3)
 {
-    STRUCT_56DAE0_FIELD_4* v18 = getReply();
-    int v17 = v18->field_14 - 1;
-    v18->field_C[v17].kind = 2;
+    DialogReply* reply = getReply();
+    int index = reply->field_14 - 1;
+    reply->options[index].kind = 2;
 
     if (a1 != NULL) {
-        char* v14 = (char*)mymalloc(strlen(a1) + 1, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 805
-        strcpy(v14, a1);
-        v18->field_C[v17].field_0 = v14;
+        char* optionTextCopy = (char*)mymalloc(strlen(a1) + 1, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 805
+        strcpy(optionTextCopy, a1);
+        reply->options[index].text = optionTextCopy;
     } else {
-        v18->field_C[v17].field_0 = NULL;
+        reply->options[index].text = NULL;
     }
 
     if (a2 != NULL) {
-        char* v15 = (char*)mymalloc(strlen(a2) + 1, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 810
-        strcpy(v15, a2);
-        v18->field_C[v17].string = v15;
+        char* replyTextCopy = (char*)mymalloc(strlen(a2) + 1, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 810
+        strcpy(replyTextCopy, a2);
+        reply->options[index].string = replyTextCopy;
     } else {
-        v18->field_C[v17].string = NULL;
+        reply->options[index].string = NULL;
     }
 
-    v18->field_C[v17].field_18 = windowGetFont();
-    v18->field_C[v17].field_1A = defaultOption.flags;
-    v18->field_C[v17].field_14 = a3;
+    reply->options[index].font = windowGetFont();
+    reply->options[index].drawFlags = defaultOption.flags;
+    reply->options[index].flags = a3;
 }
 
 // 0x42F624
 static void replyAddOptionProc(const char* a1, int a2, int a3)
 {
-    STRUCT_56DAE0_FIELD_4* v5 = getReply();
-    int v13 = v5->field_14 - 1;
+    DialogReply* reply = getReply();
+    int index = reply->field_14 - 1;
 
-    v5->field_C[v13].kind = 1;
+    reply->options[index].kind = 1;
 
     if (a1 != NULL) {
-        char* v11 = (char*)mymalloc(strlen(a1) + 1, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 830
-        strcpy(v11, a1);
-        v5->field_C[v13].field_0 = v11;
+        char* optionTextCopy = (char*)mymalloc(strlen(a1) + 1, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 830
+        strcpy(optionTextCopy, a1);
+        reply->options[index].text = optionTextCopy;
     } else {
-        v5->field_C[v13].field_0 = NULL;
+        reply->options[index].text = NULL;
     }
 
-    v5->field_C[v13].proc = a2;
+    reply->options[index].proc = a2;
 
-    v5->field_C[v13].field_18 = windowGetFont();
-    v5->field_C[v13].field_1A = defaultOption.flags;
-    v5->field_C[v13].field_14 = a3;
+    reply->options[index].font = windowGetFont();
+    reply->options[index].drawFlags = defaultOption.flags;
+    reply->options[index].flags = a3;
 }
 
 // 0x42F714
-static void optionFree(STRUCT_56DAE0_FIELD_4_FIELD_C* a1)
+static void optionFree(DialogOption* option)
 {
-    if (a1->field_0 != NULL) {
-        myfree(a1->field_0, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 844
+    if (option->text != NULL) {
+        myfree(option->text, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 844
     }
 
-    if (a1->kind == 2) {
-        if (a1->string != NULL) {
-            myfree(a1->string, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 846
+    if (option->kind == 2) {
+        if (option->string != NULL) {
+            myfree(option->string, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 846
         }
     }
 }
@@ -248,33 +248,33 @@ static void optionFree(STRUCT_56DAE0_FIELD_4_FIELD_C* a1)
 // 0x42F754
 static void replyFree()
 {
-    STRUCT_56DAE0* ptr = &(dialog[tods]);
-    for (int i = 0; i < ptr->field_8; i++) {
-        STRUCT_56DAE0_FIELD_4* v6 = &(dialog[tods].field_4[i]);
+    Dialog* dialog = &(dialog[tods]);
+    for (int i = 0; i < dialog->repliesCount; i++) {
+        DialogReply* reply = &(dialog[tods].replies[i]);
 
-        if (v6->field_C != NULL) {
-            for (int j = 0; j < v6->field_14; j++) {
-                optionFree(&(v6->field_C[j]));
+        if (reply->options != NULL) {
+            for (int j = 0; j < reply->field_14; j++) {
+                optionFree(&(reply->options[j]));
             }
 
-            myfree(v6->field_C, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 857
+            myfree(reply->options, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 857
         }
 
-        if (v6->field_8 != NULL) {
-            myfree(v6->field_8, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 860
+        if (reply->audio != NULL) {
+            myfree(reply->audio, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 860
         }
 
-        if (v6->field_4 != NULL) {
-            myfree(v6->field_4, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 862
+        if (reply->label != NULL) {
+            myfree(reply->label, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 862
         }
 
-        if (v6->field_0 != NULL) {
-            myfree(v6->field_0, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 864
+        if (reply->text != NULL) {
+            myfree(reply->text, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 864
         }
     }
 
-    if (ptr->field_4 != NULL) {
-        myfree(ptr->field_4, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 867
+    if (dialog->replies != NULL) {
+        myfree(dialog->replies, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 867
     }
 }
 
@@ -285,7 +285,7 @@ static int endDialog()
         return -1;
     }
 
-    topDialogReply = dialog[tods].field_10;
+    topDialogReply = dialog[tods].currentReplyIndex;
     replyFree();
 
     if (replyTitleDefault != NULL) {
@@ -302,8 +302,8 @@ static int endDialog()
 static void printLine(int win, char** strings, int strings_num, int a4, int a5, int a6, int a7, int a8, int a9)
 {
     for (int i = 0; i < strings_num; i++) {
-        int v11 = a7 + i * text_height();
-        windowPrintBuf(win, strings[i], strlen(strings[i]), a4, a5 + a7, a6, v11, a8, a9);
+        int lineY = a7 + i * text_height();
+        windowPrintBuf(win, strings[i], strlen(strings[i]), a4, a5 + a7, a6, lineY, a8, a9);
     }
 }
 
@@ -386,12 +386,12 @@ int dialogStart(Program* a1)
 
     tods++;
 
-    STRUCT_56DAE0* ptr = &(dialog[tods]);
-    ptr->field_0 = a1;
-    ptr->field_4 = 0;
-    ptr->field_8 = 0;
-    ptr->field_C = -1;
-    ptr->field_10 = -1;
+    Dialog* ptr = &(dialog[tods]);
+    ptr->program = a1;
+    ptr->replies = NULL;
+    ptr->repliesCount = 0;
+    ptr->currentReply = -1;
+    ptr->currentReplyIndex = -1;
     ptr->field_14 = 1;
     ptr->field_18 = 1;
 
@@ -405,7 +405,7 @@ int dialogRestart()
         return 1;
     }
 
-    dialog[tods].field_10 = 0;
+    dialog[tods].currentReplyIndex = 0;
 
     return 0;
 }
@@ -418,11 +418,11 @@ int dialogGotoReply(const char* a1)
     }
 
     if (a1 != NULL) {
-        STRUCT_56DAE0* ptr = &(dialog[tods]);
-        for (int i = 0; i < ptr->field_8; i++) {
-            STRUCT_56DAE0_FIELD_4* v5 = &(ptr->field_4[i]);
-            if (v5->field_4 != NULL && compat_stricmp(v5->field_4, a1) == 0) {
-                ptr->field_10 = i;
+        Dialog* dialog = &(dialog[tods]);
+        for (int i = 0; i < dialog->repliesCount; i++) {
+            DialogReply* reply = &(dialog->replies[i]);
+            if (reply->label != NULL && compat_stricmp(reply->label, a1) == 0) {
+                dialog->currentReplyIndex = i;
                 return 0;
             }
         }
@@ -430,7 +430,7 @@ int dialogGotoReply(const char* a1)
         return 1;
     }
 
-    dialog[tods].field_10 = 0;
+    dialog[tods].currentReplyIndex = 0;
 
     return 0;
 }
@@ -463,7 +463,7 @@ int dialogReply(const char* a1, const char* a2)
 // 0x430F04
 int dialogOption(const char* a1, const char* a2)
 {
-    if (dialog[tods].field_C == -1) {
+    if (dialog[tods].currentReply == -1) {
         return 0;
     }
 
@@ -475,7 +475,7 @@ int dialogOption(const char* a1, const char* a2)
 // 0x430F38
 int dialogOptionProc(const char* a1, int a2)
 {
-    if (dialog[tods].field_C == -1) {
+    if (dialog[tods].currentReply == -1) {
         return 1;
     }
 
