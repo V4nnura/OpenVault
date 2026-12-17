@@ -55,11 +55,11 @@ typedef struct DialogWindowData {
     char* backgroundFileName;
 } DialogWindowData;
 
-// NOTE: There are |upButton| and |downButton| variables which are definitely
-// instances of some struct. The values are set only via scripting functions,
-// however they are never read back. It's impossible to understand the meaning
-// of the fields and give them names. I've commented my guesses based on
-// intuition.
+// NOTE: There are |upButton| and |downButton| variables which are
+// definitely instances of some struct. The values are set only via
+// scripting functions, however they are never read back. It's
+// impossible to understand the meaning of the fields and give
+// them names. I've commented my guesses based on intuition.
 typedef struct DialogScrollButtonData {
     int field_0; // x
     int field_4; // y
@@ -122,7 +122,7 @@ static int inDialog = 0;
 static int mediaFlag = 2;
 
 // 0x56DAE0
-static STRUCT_56DAE0 dialog[4];
+static Dialog dialog[4];
 
 // 0x56DB60
 static DialogWindowData defaultOption;
