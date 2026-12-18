@@ -55,19 +55,18 @@ typedef struct DialogWindowData {
     char* backgroundFileName;
 } DialogWindowData;
 
-// NOTE: There are |upButton| and |downButton| variables which are
-// definitely instances of some struct. The values are set only via
-// scripting functions, however they are never read back. It's
-// impossible to understand the meaning of the fields and give
-// them names. I've commented my guesses based on intuition.
+// NOTE: Both |upButton| and |downButton| variables are
+// definitely instances of some struct. The values are
+// set only via scripting functions, however they never
+// read back.
 typedef struct DialogScrollButtonData {
-    int field_0; // x
-    int field_4; // y
-    int field_8; // flags
-    char* field_C; // normal image file name
-    char* field_10; // pressed image file name
-    char* field_14; // hover image file name
-    char* field_18; // mask or disabled image file name
+    int button;
+    int x;
+    int y;
+    char* normalImage;
+    char* pressedImage;
+    char* hoverImage;
+    char* disabledImage;
 } DialogScrollButtonData;
 
 static DialogReply* getReply();
@@ -552,30 +551,30 @@ int dialogSetBorder(int x, int y)
 // 0x431218
 int dialogSetScrollUp(int button, int x, char* normalImage, char* pressedImage, char* hoverImage, char* disabledImage, int y)
 {
-    upButton.field_0 = button;
-    upButton.field_4 = x;
+    upButton.button = button;
+    upButton.x = x;
 
-    if (upButton.field_C != NULL) {
-        myfree(upButton.field_C, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2750
+    if (upButton.normalImage != NULL) {
+        myfree(upButton.normalImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2750
     }
-    upButton.field_C = normalImage;
+    upButton.normalImage = normalImage;
 
-    if (upButton.field_10 != NULL) {
-        myfree(upButton.field_10, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2752
+    if (upButton.pressedImage != NULL) {
+        myfree(upButton.pressedImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2752
     }
-    upButton.field_10 = pressedImage;
+    upButton.pressedImage = pressedImage;
 
-    if (upButton.field_14 != NULL) {
-        myfree(upButton.field_14, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2754
+    if (upButton.hoverImage != NULL) {
+        myfree(upButton.hoverImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2754
     }
-    upButton.field_14 = hoverImage;
+    upButton.hoverImage = hoverImage;
 
-    if (upButton.field_18 != NULL) {
-        myfree(upButton.field_18, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2756
+    if (upButton.disabledImage != NULL) {
+        myfree(upButton.disabledImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2756
     }
-    upButton.field_18 = disabledImage;
+    upButton.disabledImage = disabledImage;
 
-    upButton.field_8 = y;
+    upButton.y = y;
 
     return 0;
 }
@@ -583,30 +582,30 @@ int dialogSetScrollUp(int button, int x, char* normalImage, char* pressedImage, 
 // 0x4312C0
 int dialogSetScrollDown(int button, int x, char* normalImage, char* pressedImage, char* hoverImage, char* disabledImage, int y)
 {
-    downButton.field_0 = button;
-    downButton.field_4 = x;
+    downButton.button = button;
+    downButton.x = x;
 
-    if (downButton.field_C != NULL) {
-        myfree(downButton.field_C, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2765
+    if (downButton.normalImage != NULL) {
+        myfree(downButton.normalImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2765
     }
-    downButton.field_C = normalImage;
+    downButton.normalImage = normalImage;
 
-    if (downButton.field_10 != NULL) {
-        myfree(downButton.field_10, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2767
+    if (downButton.pressedImage != NULL) {
+        myfree(downButton.pressedImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2767
     }
-    downButton.field_10 = pressedImage;
+    downButton.pressedImage = pressedImage;
 
-    if (downButton.field_14 != NULL) {
-        myfree(downButton.field_14, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2769
+    if (downButton.hoverImage != NULL) {
+        myfree(downButton.hoverImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2769
     }
-    downButton.field_14 = hoverImage;
+    downButton.hoverImage = hoverImage;
 
-    if (downButton.field_18 != NULL) {
-        myfree(downButton.field_18, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2771
+    if (downButton.disabledImage != NULL) {
+        myfree(downButton.disabledImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2771
     }
-    downButton.field_18 = disabledImage;
+    downButton.disabledImage = disabledImage;
 
-    downButton.field_8 = y;
+    downButton.y = y;
 
     return 0;
 }
@@ -667,36 +666,36 @@ void initDialog()
 // 0x431434
 void dialogClose()
 {
-    if (upButton.field_C) {
-        myfree(upButton.field_C, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2818
+    if (upButton.normalImage) {
+        myfree(upButton.normalImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2818
     }
 
-    if (upButton.field_10) {
-        myfree(upButton.field_10, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2819
+    if (upButton.pressedImage) {
+        myfree(upButton.pressedImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2819
     }
 
-    if (upButton.field_14) {
-        myfree(upButton.field_14, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2820
+    if (upButton.hoverImage) {
+        myfree(upButton.hoverImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2820
     }
 
-    if (upButton.field_18) {
-        myfree(upButton.field_18, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2821
+    if (upButton.disabledImage) {
+        myfree(upButton.disabledImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2821
     }
 
-    if (downButton.field_C) {
-        myfree(downButton.field_C, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2823
+    if (downButton.normalImage) {
+        myfree(downButton.normalImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2823
     }
 
-    if (downButton.field_10) {
-        myfree(downButton.field_10, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2824
+    if (downButton.pressedImage) {
+        myfree(downButton.pressedImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2824
     }
 
-    if (downButton.field_14) {
-        myfree(downButton.field_14, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2825
+    if (downButton.hoverImage) {
+        myfree(downButton.hoverImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2825
     }
 
-    if (downButton.field_18) {
-        myfree(downButton.field_18, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2826
+    if (downButton.disabledImage) {
+        myfree(downButton.disabledImage, __FILE__, __LINE__); // "..\\int\\DIALOG.C", 2826
     }
 }
 
