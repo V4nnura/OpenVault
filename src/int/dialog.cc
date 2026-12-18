@@ -301,7 +301,7 @@ static int endDialog()
 static void printLine(int win, char** strings, int strings_num, int width, int height, int left, int top, int a8, int a9)
 {
     for (int i = 0; i < strings_num; i++) {
-        int lineY = a7 + i * text_height();
+        int lineY = top + i * text_height();
         windowPrintBuf(win, strings[i], strlen(strings[i]), width, height + top, left, lineY, a8, a9);
     }
 }
