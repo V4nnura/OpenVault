@@ -12,7 +12,7 @@
 
 namespace fallout {
 
-struct DialogOption {
+typedef struct DialogOption {
     char* text;
     union {
         int proc;
@@ -24,9 +24,9 @@ struct DialogOption {
     int flags;
     short font;
     short drawFlags;
-};
+} DialogOption;
 
-struct DialogReply {
+typedef struct DialogReply {
     void* text;
     char* label;
     void* audio;
@@ -34,9 +34,9 @@ struct DialogReply {
     int optionsCount;
     int field_14;
     int field_18; // probably font number
-};
+} DialogReply;
 
-struct Dialog {
+typedef struct Dialog {
     Program* program;
     DialogReply* replies;
     int repliesCount;
@@ -44,7 +44,7 @@ struct Dialog {
     int currentReplyIndex;
     int field_14;
     int field_18;
-};
+} Dialog;
 
 typedef struct DialogWindowData {
     short flags;
@@ -455,7 +455,7 @@ int dialogTitle(const char* title)
 int dialogReply(const char* a1, const char* a2)
 {
     // TODO: Incomplete.
-    // _replyAddNew(a1, a2);
+    // replyAddNew(a1, a2);
     return 0;
 }
 
