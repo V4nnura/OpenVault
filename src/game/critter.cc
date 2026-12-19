@@ -756,7 +756,7 @@ void critter_kill(Object* critter, int anim, bool refresh_window)
         }
 
         fid = art_id(OBJ_TYPE_CRITTER,
-            critter->fid & 0xFFF, 
+            critter->fid & 0xFFF,
             anim,
             FID_WEAPON_CODE(critter->fid),
             critter->rotation + 1);
