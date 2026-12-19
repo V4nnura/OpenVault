@@ -15,7 +15,7 @@ typedef enum ScriptError {
 } ScriptError;
 
 void dbg_error(Program* program, const char* name, int error);
-int correctDeath(Object* critter, int anim, bool a3);
+int correctDeath(Object* critter, int anim, bool forceBack);
 void intExtraClose();
 void initIntExtra();
 void updateIntExtra();
