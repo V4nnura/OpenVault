@@ -52,8 +52,8 @@ char byte_501494[] = "";
 // The amount of penalty to every stat (identified by index) is stored
 // separately in [rad_bonus] per radiation level.
 //
-// The order of stats is important - primary stats must be at the top. See
-// [RADIATION_EFFECT_PRIMARY_STAT_COUNT] for more info.
+// The order of stats is important - primary stats must be at the
+// top. See [RADIATION_EFFECT_PRIMARY_STAT_COUNT] for more info.
 //
 // 0x504D5C
 int rad_stat[RADIATION_EFFECT_COUNT] = {
@@ -67,9 +67,9 @@ int rad_stat[RADIATION_EFFECT_COUNT] = {
     STAT_HEALING_RATE,
 };
 
-// Denotes how many primary stats at the top of [rad_stat] array.
-// These stats are used to determine if critter is alive after applying
-// radiation effects.
+// Denotes how many primary stats at the top of [rad_stat]
+// array. These stats are used to determine if critter is
+// alive after applying radiation effects.
 #define RADIATION_EFFECT_PRIMARY_STAT_COUNT 6
 
 // List of stat modifiers caused by radiation at different radiation levels.
@@ -263,8 +263,8 @@ int critter_get_poison(Object* critter)
 //
 // For unknown reason this function only works on dude.
 //
-// The [amount] can either be positive (adds poison) or negative (removes
-// poison).
+// The [amount] can either be positive (adds
+// poison) or negative (removes poison).
 //
 // 0x427AEC
 int critter_adjust_poison(Object* critter, int amount)
@@ -278,8 +278,8 @@ int critter_adjust_poison(Object* critter, int amount)
         amount -= amount * stat_level(critter, STAT_POISON_RESISTANCE) / 100;
     } else {
         if (obj_dude->data.critter.poison <= 0) {
-            // Critter is not poisoned and we're want to decrease it even
-            // further, which makes no sense.
+            // Critter is not poisoned and we're want to decrease
+            // it even further, which makes no sense.
             return 0;
         }
     }
@@ -363,14 +363,16 @@ int critter_adjust_rads(Object* obj, int amount)
 
         item = inven_left_hand(obj_dude);
         if (item != NULL) {
-            if (item->pid == PROTO_ID_GEIGER_COUNTER_I || item->pid == PROTO_ID_GEIGER_COUNTER_II) {
+            if (item->pid == PROTO_ID_GEIGER_COUNTER_I
+                || item->pid == PROTO_ID_GEIGER_COUNTER_II) {
                 geiger_counter = item;
             }
         }
 
         item = inven_right_hand(obj_dude);
         if (item != NULL) {
-            if (item->pid == PROTO_ID_GEIGER_COUNTER_I || item->pid == PROTO_ID_GEIGER_COUNTER_II) {
+            if (item->pid == PROTO_ID_GEIGER_COUNTER_I
+                || item->pid == PROTO_ID_GEIGER_COUNTER_II) {
                 geiger_counter = item;
             }
         }
@@ -528,8 +530,8 @@ static void process_rads(Object* obj, int radiationLevel, bool isHealing)
     }
 
     if ((obj->data.critter.combat.results & DAM_DEAD) == 0) {
-        // Loop thru effects affecting primary stats. If any of the primary stat
-        // dropped below minimal value, kill it.
+        // Loop thru effects affecting primary stats. If any of
+        // the primary stat dropped below minimal value, kill it.
         for (int effect = 0; effect < RADIATION_EFFECT_PRIMARY_STAT_COUNT; effect++) {
             int base = stat_get_base(obj, rad_stat[effect]);
             int bonus = stat_get_bonus(obj, rad_stat[effect]);
@@ -723,14 +725,22 @@ void critter_kill(Object* critter, int anim, bool refresh_window)
             if (current == ANIM_FALL_BACK) {
                 back = true;
             } else {
-                fid = art_id(OBJ_TYPE_CRITTER, critter->fid & 0xFFF, ANIM_FALL_FRONT_SF, FID_WEAPON_CODE(critter->fid), critter->rotation + 1);
+                fid = art_id(OBJ_TYPE_CRITTER,
+                    critter->fid & 0xFFF,
+                    ANIM_FALL_FRONT_SF,
+                    FID_WEAPON_CODE(critter->fid),
+                    critter->rotation + 1);
                 if (!art_exists(fid)) {
                     back = true;
                 }
             }
 
             if (back) {
-                fid = art_id(OBJ_TYPE_CRITTER, critter->fid & 0xFFF, ANIM_FALL_BACK_SF, FID_WEAPON_CODE(critter->fid), critter->rotation + 1);
+                fid = art_id(OBJ_TYPE_CRITTER,
+                    critter->fid & 0xFFF,
+                    ANIM_FALL_BACK_SF,
+                    FID_WEAPON_CODE(critter->fid),
+                    critter->rotation + 1);
             }
 
             shouldChangeFid = true;
@@ -745,12 +755,20 @@ void critter_kill(Object* critter, int anim, bool refresh_window)
             anim = LAST_SF_DEATH_ANIM;
         }
 
-        fid = art_id(OBJ_TYPE_CRITTER, critter->fid & 0xFFF, anim, FID_WEAPON_CODE(critter->fid), critter->rotation + 1);
+        fid = art_id(OBJ_TYPE_CRITTER,
+            critter->fid & 0xFFF, 
+            anim,
+            FID_WEAPON_CODE(critter->fid),
+            critter->rotation + 1);
         obj_fix_violence_settings(&fid);
         if (!art_exists(fid)) {
             debug_printf("\nError: Critter Kill: Can't match fid!");
 
-            fid = art_id(OBJ_TYPE_CRITTER, critter->fid & 0xFFF, ANIM_FALL_BACK_BLOOD_SF, FID_WEAPON_CODE(critter->fid), critter->rotation + 1);
+            fid = art_id(OBJ_TYPE_CRITTER,
+                critter->fid & 0xFFF,
+                ANIM_FALL_BACK_BLOOD_SF,
+                FID_WEAPON_CODE(critter->fid),
+                critter->rotation + 1);
             obj_fix_violence_settings(&fid);
         }
 
@@ -1110,7 +1128,11 @@ int critter_wake_clear(Object* obj, void* data)
 
     obj->data.critter.combat.results &= ~(DAM_KNOCKED_OUT | DAM_KNOCKED_DOWN);
 
-    int fid = art_id(FID_TYPE(obj->fid), obj->fid & 0xFFF, ANIM_STAND, FID_WEAPON_CODE(obj->fid), obj->rotation + 1);
+    int fid = art_id(FID_TYPE(obj->fid),
+        obj->fid & 0xFFF,
+        ANIM_STAND,
+        FID_WEAPON_CODE(obj->fid),
+        obj->rotation + 1);
     obj_change_fid(obj, fid, 0);
 
     return 0;
