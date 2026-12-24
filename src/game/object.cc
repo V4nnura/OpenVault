@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <limits>
 #include <vector>
 
@@ -3596,40 +3597,48 @@ static void obj_insert(ObjectListNode* objectListNode)
         return;
     }
 
-    if (objectListNode->obj->tile == -1) {
+    const Object* inserted = objectListNode->obj;
+    if (inserted->tile == -1) {
         objectListNodePtr = &floatingObjects;
     } else {
-        Art* art = NULL;
-        CacheEntry* cacheHandle = NULL;
+        const Art* insertedArt = NULL;
+        CacheEntry* insertedArtHandle = NULL;
 
-        objectListNodePtr = &(objectTable[objectListNode->obj->tile]);
+        objectListNodePtr = &(objectTable[inserted->tile]);
 
         while (*objectListNodePtr != NULL) {
-            Object* obj = (*objectListNodePtr)->obj;
-            if (obj->elevation > objectListNode->obj->elevation) {
+            const Object* existing = (*objectListNodePtr)->obj;
+            if (existing->elevation > inserted->elevation) {
                 break;
             }
 
-            if (obj->elevation == objectListNode->obj->elevation) {
-                if ((obj->flags & OBJECT_FLAT) == 0 && (objectListNode->obj->flags & OBJECT_FLAT) != 0) {
+            if (existing->elevation == inserted->elevation) {
+                const bool existingFlat = (existing->flags & OBJECT_FLAT) != 0;
+                const bool insertedFlat = (inserted->flags & OBJECT_FLAT) != 0;
+                if (!existingFlat && insertedFlat) {
                     break;
                 }
 
-                if ((obj->flags & OBJECT_FLAT) == (objectListNode->obj->flags & OBJECT_FLAT)) {
-                    bool v11 = false;
-                    CacheEntry* a2;
-                    Art* v12 = art_ptr_lock(obj->fid, &a2);
-                    if (v12 != NULL) {
-
-                        if (art == NULL) {
-                            art = art_ptr_lock(objectListNode->obj->fid, &cacheHandle);
+                if (existingFlat == insertedFlat) {
+                    CacheEntry* existingArtHandle;
+                    const Art* existingArt = art_ptr_lock(existing->fid, &existingArtHandle);
+                    if (existingArt != NULL) {
+                        if (insertedArt == NULL) {
+                            insertedArt = art_ptr_lock(inserted->fid, &insertedArtHandle);
                         }
 
-                        // TODO: Incomplete.
+                        bool insertBefore = false;
+                        if (insertedArt != nullptr) {
+                            // Same-hex objects draw in ascending order of their offset sprite anchors.
+                            const std::int64_t insertedY = static_cast<std::int64_t>(inserted->y) + insertedArt->yOffsets[inserted->rotation];
+                            const std::int64_t existingY = static_cast<std::int64_t>(existing->y) + existingArt->yOffsets[existing->rotation];
+                            const std::int64_t insertedX = static_cast<std::int64_t>(inserted->x) + insertedArt->xOffsets[inserted->rotation];
+                            const std::int64_t existingX = static_cast<std::int64_t>(existing->x) + existingArt->xOffsets[existing->rotation];
+                            insertBefore = insertedY < existingY || (insertedY == existingY && insertedX < existingX);
+                        }
 
-                        art_ptr_unlock(a2);
-
-                        if (v11) {
+                        art_ptr_unlock(existingArtHandle);
+                        if (insertBefore) {
                             break;
                         }
                     }
@@ -3639,8 +3648,8 @@ static void obj_insert(ObjectListNode* objectListNode)
             objectListNodePtr = &((*objectListNodePtr)->next);
         }
 
-        if (art != NULL) {
-            art_ptr_unlock(cacheHandle);
+        if (insertedArt != NULL) {
+            art_ptr_unlock(insertedArtHandle);
         }
     }
 
