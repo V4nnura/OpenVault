@@ -150,11 +150,16 @@ bool svga_init(VideoOptions* video_options)
     windowFlags |= SDL_WINDOW_BORDERLESS;
 #endif
 
-    if (video_options->fullscreen) {
-        if (video_options->exclusive)
-            windowFlags |= SDL_WINDOW_FULLSCREEN;
-        else
-            windowFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    if (video_options->fullscreen && video_options->exclusive) {
+        windowFlags |= SDL_WINDOW_FULLSCREEN;
+    } else {
+        // CE: Use borderless fullscreen (desktop resolution) instead
+        // of exclusive fullscreen with a video mode switch. The game
+        // is scaled with `SDL_RenderSetLogicalSize` anyway, and
+        // exclusive mode captures the display, which breaks app
+        // switching (Cmd-Tab on macOS, Alt-Tab elsewhere) and the
+        // aspect ratio when there is no matching display mode.
+        windowFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
     }
 
     gSdlWindow = SDL_CreateWindow(GNW95_title, SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
