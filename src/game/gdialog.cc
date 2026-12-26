@@ -2324,7 +2324,7 @@ static int gdialog_review_init(int* win)
     }
 
     Rect backgroundRect;
-    if (windowGetRect(dialogueBackWindow, &backgroundRect) == -1) {
+    if (win_get_rect(dialogueBackWindow, &backgroundRect) == -1) {
         return -1;
     }
 
