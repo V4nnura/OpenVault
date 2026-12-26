@@ -2323,10 +2323,13 @@ static int gdialog_review_init(int* win)
         return -1;
     }
 
-    int reviewWindowX = (screenGetWidth() - GAME_DIALOG_REVIEW_WINDOW_WIDTH) / 2;
-    int reviewWindowY = (screenGetHeight() - GAME_DIALOG_REVIEW_WINDOW_HEIGHT) / 2;
-    *win = win_add(reviewWindowX,
-        reviewWindowY,
+    Rect backgroundRect;
+    if (windowGetRect(dialogueBackWindow, &backgroundRect) == -1) {
+        return -1;
+    }
+
+    *win = win_add(backgroundRect.ulx,
+        backgroundRect.uly,
         GAME_DIALOG_REVIEW_WINDOW_WIDTH,
         GAME_DIALOG_REVIEW_WINDOW_HEIGHT,
         256,
