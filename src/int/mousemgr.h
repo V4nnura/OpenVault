@@ -54,7 +54,6 @@ typedef struct MouseManagerCacheEntry {
 char* defaultNameMangler(char* name);
 int defaultRateCallback();
 int defaultTimeCallback();
-void setShape(unsigned char* buf, int width, int length, int full, int hotx, int hoty, char trans);
 void mousemgrSetNameMangler(MouseManagerNameMangler* func);
 void mousemgrSetTimeCallback(MouseManagerRateProvider* rateFunc, MouseManagerTimeProvider* currentTimeFunc);
 void freeCacheEntry(MouseManagerCacheEntry* entry);
