@@ -74,12 +74,6 @@ int defaultTimeCallback()
     return get_time();
 }
 
-// 0x477074
-void setShape(unsigned char* buf, int width, int length, int full, int hotx, int hoty, char trans)
-{
-    mouse_set_shape(buf, width, length, full, hotx, hoty, trans);
-}
-
 // 0x477098
 void mousemgrSetNameMangler(MouseManagerNameMangler* func)
 {
@@ -241,7 +235,7 @@ void initMousemgr()
 // 0x4774AC
 void mousemgrClose()
 {
-    setShape(NULL, 0, 0, 0, 0, 0, 0);
+    mouse_set_shape(NULL, 0, 0, 0, 0, 0, 0);
 
     if (curMouseBuf != NULL) {
         myfree(curMouseBuf, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 243
@@ -286,7 +280,7 @@ void mousemgrUpdate()
                 curAnim->width,
                 curAnim->height);
 
-            setShape(curAnim->field_0[v1],
+            mouse_set_shape(curAnim->field_0[v1],
                 curAnim->width,
                 curAnim->height,
                 curAnim->width,
@@ -332,7 +326,7 @@ int mouseSetFrame(char* fileName, int a2)
                     cacheEntry->animatedData->field_4[cacheEntry->animatedData->field_26],
                     cacheEntry->animatedData->width * cacheEntry->animatedData->height);
 
-                setShape(cacheEntry->animatedData->field_0[cacheEntry->animatedData->field_26],
+                mouse_set_shape(cacheEntry->animatedData->field_0[cacheEntry->animatedData->field_26],
                     cacheEntry->animatedData->width,
                     cacheEntry->animatedData->height,
                     cacheEntry->animatedData->width,
@@ -460,7 +454,7 @@ int mouseSetFrame(char* fileName, int a2)
     curPal = Cache[lastMouseIndex].palette;
     animating = true;
 
-    setShape(animatedData->field_0[0],
+    mouse_set_shape(animatedData->field_0[0],
         animatedData->width,
         animatedData->height,
         animatedData->width,
@@ -511,7 +505,7 @@ bool mouseSetMouseShape(char* fileName, int a2, int a3)
         curMouseBuf = (unsigned char*)mymalloc(width * height, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 448
         memcpy(curMouseBuf, cacheEntry->staticData->data, width * height);
         datafileConvertData(curMouseBuf, palette, width, height);
-        setShape(curMouseBuf, width, height, width, a2, a3, 0);
+        mouse_set_shape(curMouseBuf, width, height, width, a2, a3, 0);
         animating = false;
         break;
     case MOUSE_MANAGER_MOUSE_TYPE_ANIMATED:
@@ -549,7 +543,7 @@ bool mouseSetMousePointer(char* fileName)
             curMouseBuf = (unsigned char*)mymalloc(width * height, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 492
             memcpy(curMouseBuf, cacheEntry->staticData->data, width * height);
             datafileConvertData(curMouseBuf, palette, width, height);
-            setShape(curMouseBuf, width, height, width, v1, v2, 0);
+            mouse_set_shape(curMouseBuf, width, height, width, v1, v2, 0);
             animating = false;
             break;
         case MOUSE_MANAGER_MOUSE_TYPE_ANIMATED:
@@ -557,7 +551,7 @@ bool mouseSetMousePointer(char* fileName)
             curPal = palette;
             curAnim->field_26 = 0;
             curAnim->field_24 = 0;
-            setShape(curAnim->field_0[0],
+            mouse_set_shape(curAnim->field_0[0],
                 curAnim->width,
                 curAnim->height,
                 curAnim->width,
@@ -655,7 +649,7 @@ void mousemgrResetMouse()
             memcpy(curMouseBuf, entry->staticData->data, imageWidth * imageHeight);
             datafileConvertData(curMouseBuf, entry->palette, imageWidth, imageHeight);
 
-            setShape(curMouseBuf,
+            mouse_set_shape(curMouseBuf,
                 imageWidth,
                 imageHeight,
                 imageWidth,
@@ -673,7 +667,7 @@ void mousemgrResetMouse()
                 datafileConvertData(curAnim->field_0[index], entry->palette, imageWidth, imageHeight);
             }
 
-            setShape(curAnim->field_0[curAnim->field_26],
+            mouse_set_shape(curAnim->field_0[curAnim->field_26],
                 imageWidth,
                 imageHeight,
                 imageWidth,
