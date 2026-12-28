@@ -365,7 +365,7 @@ static void text_object_bk()
         TextObject* textObject = text_object_list[index];
 
         unsigned int delay = text_object_line_delay * textObject->linesCount + text_object_base_delay;
-        if ((textObject->flags & TEXT_OBJECT_MARKED_FOR_REMOVAL) != 0 || (elapsed_tocks(get_bk_time(), textObject->time) > delay)) {
+        if ((textObject->flags & TEXT_OBJECT_MARKED_FOR_REMOVAL) != 0 || (elapsed_tocks(get_bk_time(), textObject->time) >= delay)) {
             tile_coord(textObject->tile, &(textObject->x), &(textObject->y), map_elevation);
             textObject->x += textObject->sx;
             textObject->y += textObject->sy;
