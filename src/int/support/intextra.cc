@@ -1537,7 +1537,7 @@ static void op_attack(Program* program)
         // Match sfall's default attack_complex behavior. Zero leaves the
         // target's computed results intact, including the death flag.
         combat.overrideAttackResults = data[0] != 0;
-        combat.targetResults = data[0];
+        combat.targetResults = static_cast<Dam>(data[0]);
 
         dbg_print_com_data(self, target);
         scripts_request_combat(&combat);
