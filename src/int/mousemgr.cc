@@ -41,6 +41,21 @@ static unsigned char* curMouseBuf;
 // 0x637360
 static int lastMouseIndex;
 
+static bool setFrameCleanupAndFail(DB_FILE* stream, MouseManagerAnimatedData* animatedData = NULL, int loadedFrameCount = 0)
+{
+    if (animatedData != NULL) {
+        animatedData->frameCount = loadedFrameCount;
+
+        MouseManagerCacheEntry tempEntry = {};
+        tempEntry.animatedData = animatedData;
+        tempEntry.type = MOUSE_MANAGER_MOUSE_TYPE_ANIMATED;
+        freeCacheEntry(&tempEntry);
+    }
+
+    db_fclose(stream);
+    return false;
+}
+
 // 0x477060
 char* defaultNameMangler(char* name)
 {
@@ -366,19 +381,22 @@ int mouseSetFrame(char* fileName, int a2)
     // NOTE: Uninline.
     char* sep = strchr(string, ' ');
     if (sep == NULL) {
-        // FIXME: Leaks stream.
-        return false;
+        return setFrameCleanupAndFail(stream);
     }
 
     int v3;
     float v4;
-    sscanf(sep + 1, "%d %f", &v3, &v4);
+    if (sscanf(sep + 1, "%d %f", &v3, &v4) != 2 || v3 <= 0) {
+        return setFrameCleanupAndFail(stream);
+    }
 
     MouseManagerAnimatedData* animatedData = (MouseManagerAnimatedData*)mymalloc(sizeof(*animatedData), __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 359
     animatedData->field_0 = (unsigned char**)mymalloc(sizeof(*animatedData->field_0) * v3, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 360
     animatedData->field_4 = (unsigned char**)mymalloc(sizeof(*animatedData->field_4) * v3, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 361
     animatedData->field_8 = (int*)mymalloc(sizeof(*animatedData->field_8) * v3, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 362
     animatedData->field_C = (int*)mymalloc(sizeof(*animatedData->field_8) * v3, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 363
+    memset(animatedData->field_0, 0, sizeof(*animatedData->field_0) * v3);
+    memset(animatedData->field_4, 0, sizeof(*animatedData->field_4) * v3);
     animatedData->field_18 = v4;
     animatedData->field_1C = currentTimeCallback();
     animatedData->field_26 = 0;
@@ -390,36 +408,43 @@ int mouseSetFrame(char* fileName, int a2)
         animatedData->field_20 = 1;
     }
 
-    int width;
-    int height;
+    int width = 0;
+    int height = 0;
+    int loadedFrameCount = 0;
     for (int index = 0; index < v3; index++) {
         string[0] = '\0';
         db_fgets(string, sizeof(string), stream);
         if (string[0] == '\0') {
             debug_printf("Not enough frames in %s, got %d, needed %d", mangledFileName, index, v3);
-            break;
+            return setFrameCleanupAndFail(stream, animatedData, loadedFrameCount);
         }
 
         // NOTE: Uninline.
         char* sep = strchr(string, ' ');
         if (sep == NULL) {
             debug_printf("Bad line %s in %s\n", string, fileName);
-            // FIXME: Leaking stream.
-            return false;
+            return setFrameCleanupAndFail(stream, animatedData, loadedFrameCount);
         }
 
         *sep = '\0';
 
         int v5;
         int v6;
-        sscanf(sep + 1, "%d %d", &v5, &v6);
+        if (sscanf(sep + 1, "%d %d", &v5, &v6) != 2) {
+            return setFrameCleanupAndFail(stream, animatedData, loadedFrameCount);
+        }
 
         animatedData->field_4[index] = loadRawDataFile(mouseNameMangler(string), &width, &height);
+        if (animatedData->field_4[index] == NULL) {
+            return setFrameCleanupAndFail(stream, animatedData, loadedFrameCount);
+        }
+
         animatedData->field_0[index] = (unsigned char*)mymalloc(width * height, __FILE__, __LINE__); // "..\\int\\MOUSEMGR.C", 390
         memcpy(animatedData->field_0[index], animatedData->field_4[index], width * height);
         datafileConvertData(animatedData->field_0[index], datafileGetPalette(), width, height);
         animatedData->field_8[index] = v5;
         animatedData->field_C[index] = v6;
+        loadedFrameCount++;
     }
 
     db_fclose(stream);
@@ -429,6 +454,7 @@ int mouseSetFrame(char* fileName, int a2)
 
     lastMouseIndex = cacheInsert(reinterpret_cast<void**>(&animatedData), MOUSE_MANAGER_MOUSE_TYPE_ANIMATED, datafileGetPalette(), fileName);
     strncpy(Cache[lastMouseIndex].field_32C, fileName, 31);
+    Cache[lastMouseIndex].field_32C[31] = '\0';
 
     curAnim = animatedData;
     curPal = Cache[lastMouseIndex].palette;
@@ -560,6 +586,7 @@ bool mouseSetMousePointer(char* fileName)
     string[0] = '\0';
     db_fgets(string, sizeof(string) - 1, stream);
     if (string[0] == '\0') {
+        db_fclose(stream);
         return false;
     }
 
@@ -570,22 +597,29 @@ bool mouseSetMousePointer(char* fileName)
     } else {
         // NOTE: Uninline.
         char* sep = strchr(string, ' ');
-        if (sep != NULL) {
-            return 0;
+        if (sep == NULL) {
+            db_fclose(stream);
+            return false;
         }
 
         *sep = '\0';
 
         int v3;
         int v4;
-        sscanf(sep + 1, "%d %d", &v3, &v4);
+        if (sscanf(sep + 1, "%d %d", &v3, &v4) != 2) [
+            db_fclose(stream);
+            return false;
+        }
 
         db_fclose(stream);
 
         rc = mouseSetMouseShape(string, v3, v4);
     }
 
-    strncpy(Cache[lastMouseIndex].field_32C, fileName, 31);
+    if (rc) {
+        strncpy(Cache[lastMouseIndex].field_32C, fileName, 31);
+        Cache[lastMouseIndex].field_32C[31] = '\0';
+    }
 
     return rc;
 }
@@ -595,8 +629,8 @@ void mousemgrResetMouse()
 {
     MouseManagerCacheEntry* entry = &(Cache[lastMouseIndex]);
 
-    int imageWidth;
-    int imageHeight;
+    int imageWidth = 0;
+    int imageHeight = 0;
     switch (entry->type) {
     case MOUSE_MANAGER_MOUSE_TYPE_STATIC:
         imageWidth = entry->staticData->width;
@@ -606,6 +640,8 @@ void mousemgrResetMouse()
         imageWidth = entry->animatedData->width;
         imageHeight = entry->animatedData->height;
         break;
+    default:
+        return;
     }
 
     switch (entry->type) {
