@@ -606,7 +606,7 @@ bool mouseSetMousePointer(char* fileName)
 
         int v3;
         int v4;
-        if (sscanf(sep + 1, "%d %d", &v3, &v4) != 2) (
+        if (sscanf(sep + 1, "%d %d", &v3, &v4) != 2) {
             db_fclose(stream);
             return false;
         }
