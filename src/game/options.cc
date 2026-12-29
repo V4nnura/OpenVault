@@ -134,7 +134,7 @@ typedef struct PreferenceDescription {
 
 static int OptnStart();
 static int OptnEnd();
-static void ShadeScreen(bool a1);
+static void ShadeScreen(bool is_world_map);
 static int do_prefscreen();
 static int PrefStart();
 static void DoThing(int eventCode);
@@ -618,7 +618,7 @@ int PauseWindow(bool is_world_map)
     CacheEntry* frmHandles[PAUSE_WINDOW_FRM_COUNT];
     Size frmSizes[PAUSE_WINDOW_FRM_COUNT];
 
-    bool gameMouseWasVisible;
+    bool gameMouseWasVisible = false;
     if (!is_world_map) {
         bk_enable = map_disable_bk_processes();
         cycle_disable();
