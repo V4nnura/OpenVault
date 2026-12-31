@@ -4197,13 +4197,13 @@ static void draw_loc(int input, int color)
     color |= 0x2000000 | 0x1000000;
     const bool right_column = input >= 4;
     const int row = right_column ? input - 4 : input;
-    const HitLocation hit_location = right_column ? hit_loc_right[row] : hit_loc_left[row];
+    const int hit_location = right_column ? hit_loc_right[row] : hit_loc_left[row];
     const char* name = combat_get_loc_name(call_target, hit_location);
     if (name == NULL) {
         name = "<missing>";
     }
 
-    const int x = right_column ? 431 - text_width(name) : 74;
+    const int x = right_column ? 351 - text_width(name) : 74;
     win_print(call_win, name, 0, x, call_ty[row] - 86, color);
 }
 
