@@ -125,10 +125,13 @@ void exit_message()
 // 0x4766BC
 bool message_init(MessageList* messageList)
 {
-    if (messageList != NULL) {
-        messageList->entries_num = 0;
-        messageList->entries = NULL;
+    if (messageList == NULL) {
+        return false;
     }
+    
+    messageList->entries_num = 0;
+    messageList->entries = NULL;
+    messageList->sourcePath.clear();
 
     return true;
 }
@@ -155,6 +158,7 @@ bool message_exit(MessageList* messageList)
     }
 
     messageList->entries_num = 0;
+    messageList->sourcePath.clear();
 
     if (messageList->entries != NULL) {
         mem_free(messageList->entries);
@@ -168,7 +172,6 @@ bool message_exit(MessageList* messageList)
 bool message_load(MessageList* messageList, const char* path)
 {
     char* language;
-    char localized_path[COMPAT_MAX_PATH];
     char num[MESSAGE_LIST_ITEM_FIELD_MAX_SIZE];
     char audio[MESSAGE_LIST_ITEM_FIELD_MAX_SIZE];
     char text[MESSAGE_LIST_ITEM_FIELD_MAX_SIZE];
@@ -185,12 +188,15 @@ bool message_load(MessageList* messageList, const char* path)
         return false;
     }
 
+    char localized_path[COMPAT_MAX_PATH];
     snprintf(localized_path, sizeof(localized_path), "%s\\%s\\%s", "text", language, path);
 
     DB_FILE* file_ptr = db_fopen(localized_path, "rt");
     if (file_ptr == NULL) {
         return false;
     }
+
+    messageList->sourcePath = localized_path;
 
     entry.num = 0;
     entry.audio = audio;
@@ -479,7 +485,12 @@ char* getmsg(MessageList* msg, MessageListItem* entry, int num)
 
     if (!message_search(msg, entry)) {
         entry->text = message_error_str;
-        debug_printf("\n ** String not found @ getmsg(), MESSAGE.C **\n");
+        if (msg == NULL) {
+            debug_printf("\ngetmsg(): String %d not found (message list unavailable).\n", num);
+        } else {
+            const char* sourcePath = msg->sourcePath.empty() ? "<unknown message file>" : msg->sourcePath.c_str();
+            debug_printf("\ngetmsg(): String %d not found in %s.\n", num, sourcePath);
+        }
     }
 
     return entry->text;
