@@ -128,7 +128,7 @@ bool message_init(MessageList* messageList)
     if (messageList == NULL) {
         return false;
     }
-    
+
     messageList->entries_num = 0;
     messageList->entries = NULL;
     messageList->sourcePath.clear();
