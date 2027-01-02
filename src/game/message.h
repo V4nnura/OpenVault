@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 
+#include <string>
+
 namespace fallout {
 
 // TODO: Probably should be private.
@@ -17,6 +19,7 @@ typedef struct MessageListItem {
 typedef struct MessageList {
     int entries_num;
     MessageListItem* entries;
+    std::string sourcePath {};
 } MessageList;
 
 int init_message();
